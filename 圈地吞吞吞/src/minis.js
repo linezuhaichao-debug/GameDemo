@@ -63,6 +63,7 @@ class Parts {
 
   // 有厚度的主轮廓用真正的圆角，细线/小贴花只用 12 面方块或共面多边形。
   round(w, h, d, radius, hex, p, rot) {
+    if (this.compact && !rot) return this.slab(w, h, d, radius, hex, p);
     this.add(new RoundedBoxGeometry(w, h, d, 1, Math.min(radius, 0.48 * Math.min(w, h, d))), hex, p, rot);
   }
   box(w, h, d, hex, p, rot) { this.add(new THREE.BoxGeometry(w, h, d), hex, p, rot); }
@@ -145,7 +146,7 @@ function apple(b, p) {
   // 苹果的饱满肩部、凹窝与五瓣起伏用同一张连续曲面。
   const profile = [[0.10, 0], [0.225, 0.037], [0.305, 0.15], [0.36, 0.35],
     [0.347, 0.48], [0.277, 0.59], [0.165, 0.638], [0.085, 0.614], [0.016, 0.565]];
-  const vertices = [], indices = [], sides = 16;
+  const vertices = [], indices = [], sides = b.compact ? 10 : 16;
   for (let j = 0; j < profile.length; ++j) {
     const [radius, y] = profile[j];
     for (let i = 0; i < sides; ++i) {
@@ -183,21 +184,22 @@ function can(b, p) {
   // 旋压罐身与内凹罐盖，一层截面只存一次。拉环、铆钉和开口分别可读。
   const sections = [[0.218, 0], [0.247, 0.035], [0.27, 0.10], [0.27, 0.787],
     [0.223, 0.858], [0.241, 0.867], [0.241, 0.901], [0.207, 0.901], [0.202, 0.88]];
-  const layers = sections.map(([r, y]) => circle(0, y, 0, r, r, 14));
+  const sides = b.compact ? 10 : 14;
+  const layers = sections.map(([r, y]) => circle(0, y, 0, r, r, sides));
   const colors = [SILVER, p.can, p.can, p.can, SILVER, ICE, ICE, SILVER];
   layers.slice(1).forEach((row, i) => b.band(colors[i], layers[i], row));
   b.face(SILVER, layers[0].reverse());
-  b.face(SILVER, layers.at(-1));
+  b.face(SILVER, layers[layers.length - 1]);
   b.face(NAVY, circle(0, 0.884, 0.097, 0.116, 0.075, 10));
   b.face(GLASS, circle(0, 0.885, -0.073, 0.07, 0.098, 8));
   b.add(new THREE.TorusGeometry(0.061, 0.023, 4, 8), ICE, [0, 0.902, -0.063], Z_AXIS, [1, 1.24, 0.75]);
   b.face(WHITE, circle(0, 0.911, 0.012, 0.036, 0.032, 7));
   // 贴合罐身的斜飘带和闪电徽标。
   const ribbon = (i, off) => {
-    const a = i * TAU / 14;
+    const a = i * TAU / sides;
     return [0.273 * Math.sin(a), 0.27 + 0.09 * Math.sin(a) + off, 0.273 * Math.cos(a)];
   };
-  const ring = dy => Array.from({ length: 14 }, (_, i) => ribbon(i, dy));
+  const ring = dy => Array.from({ length: sides }, (_, i) => ribbon(i, dy));
   b.band(WHITE, ring(0), ring(0.21));
   b.band(p.label, ring(0.21), ring(0.25));
   b.cyl(0.141, 0.141, 0.05, p.can, [0, 0.412, 0.254], 10, Z_AXIS);
@@ -372,7 +374,7 @@ function car(b, p) {
 
 // 连续遮阳棚，共边条纹与圆弧垂边。通用到街边摊和店铺雨檐。
 function awning(b, w, count, profile, drop, hue) {
-  const [z, y] = profile.at(-1);
+  const [z, y] = profile[profile.length - 1];
   const step = w / count;
   for (let i = 0; i < count; ++i) {
     const color = i % 2 ? WHITE : hue;
@@ -525,11 +527,17 @@ const MODELS = {
   house: [house, [3.6, 3.4, 3]], shop: [shop, [3.8, 3.3, 3]],
 };
 
-/** 底部 XZ 居中，正面朝 +Z。每批实例调用一次，返回值由调用方管理和释放。 */
-export function makeMini(kind, variant = 0) {
-  if (!Object.hasOwn(MODELS, kind)) throw new RangeError(`Unknown mini kind: ${kind}`);
+/**
+ * @param {string} kind 玩具类别。
+ * @param {number} variant 调色板序号。
+ * @param {boolean} compact 小屏使用较少的曲面切片，尺寸和碰撞范围保持不变。
+ * @returns {THREE.BufferGeometry} 底部居中、朝 +Z 的合批几何体，调用方负责释放。
+ */
+export function makeMini(kind, variant = 0, compact = false) {
+  if (!Object.prototype.hasOwnProperty.call(MODELS, kind)) throw new RangeError(`Unknown mini kind: ${kind}`);
   const [build, size] = MODELS[kind];
   const b = new Parts();
+  b.compact = compact;
   build(b, PALETTES[(((variant | 0) % 3) + 3) % 3]);
   return b.finish(kind, size);
 }

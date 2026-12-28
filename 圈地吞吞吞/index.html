@@ -17,7 +17,7 @@
     <canvas id="fx" aria-hidden="true"></canvas>
     <section id="title" aria-label="开始界面">
       <div class="sky"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
-      <h1 aria-label="圈地吞吞吞"><canvas id="logo" width="1440" height="588"></canvas></h1>
+      <h1 aria-label="圈地吞吞吞"><span id="loading" role="status">圈地吞吞吞<small>正在搭建玩具城市…</small></span><canvas id="logo" width="1440" height="588"></canvas></h1>
       <div class="start-controls">
         <button class="go" id="play" type="button" disabled><i data-icon="play"></i><span>开始游戏</span></button>
         <div class="tutorial"><i data-icon="hand"></i>拖动转向，绕一圈回到蓝色领地</div>
@@ -49,7 +49,10 @@
       </div>
     </section>
     <button id="sound" type="button" aria-label="关闭音效" aria-pressed="true"></button>
-    <div id="error" hidden role="alert">当前浏览器无法启动 3D 画面。请启用硬件加速，用支持 WebGL 2 的新版 Chrome 或 Safari 打开。</div>
+    <div id="error" hidden role="alert">
+      <p id="problem">无法启动 3D 画面，请确认设备支持 WebGL 2 并已开启硬件加速。</p>
+      <button id="retry" class="go" type="button">重新打开游戏</button>
+    </div>
   </main>
   <script type="module" src="./src/main.js"></script>
 </body>

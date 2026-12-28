@@ -34,8 +34,11 @@ export class World {
   constructor(root,match,feedback) {
     this.root=root;this.match=match;this.feedback=feedback;this.now=0;this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const renderer=this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-    this.dpr=Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(this.dpr);
-    root.replaceChildren(renderer.domElement);
+    // 某些移动 GPU 能创建上下文却无法链接着色器，交给页面显示可操作的重试入口。
+    renderer.debug.onShaderError=()=>{throw new Error('WebGL 着色器编译失败');};
+    this.maxDpr=Number(root.dataset.maxDpr)||2;
+    const compact=this.maxDpr<2;
+    root.textContent='';root.appendChild(renderer.domElement);
     const scene=this.scene=new T.Scene();scene.background=new T.Color('#6bdeed');
     this.camera=new T.OrthographicCamera(-10,10,20,-20,.1,180);
     const sky=new T.HemisphereLight(0xfffaff,0xd2dcff,1.66);
@@ -49,24 +52,36 @@ export class World {
     for(const kind of MINI_KINDS) for(let v=0;v<3;v++){
       const name=kind+v;
       const count=match.items.reduce((n,o)=>n+Number(o.kind===kind&&o.variant===v),0);
-      const geo=makeMini(kind,v);
+      const geo=makeMini(kind,v,compact);
       const mesh=new T.InstancedMesh(geo,mat,Math.max(12,count));
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.count=0;
       this.batches.push(mesh);this.batchMap[name]=mesh;scene.add(mesh);
     }
     this.items=match.items.map(o=>this.prop(o));
     this.titleProps=titleProps.map(([kind,variant,x,z,angle,scale,lift])=>this.prop({x,z,angle,scale,variant,kind,lift}));
-    this.cast=match.players.map(p=>new Monster(scene,p.id));
-    this.dummy=new T.Object3D();this.resize();this.reset();
+    this.cast=match.players.map(p=>new Monster(scene,p.id,compact));
+    this.dummy=new T.Object3D();this.reset();
   }
   prop(o){
     const [,,,rx,rz]=GOODS[o.kind];
-    const prop={item:o,batch:this.batchMap[o.kind+o.variant],rx,rz,start:-1,end:-1};
+    // 用模型真实的水平包围盒裁剪。保留接触阴影的外沿和高楼顶部，空中物品另算。
+    const batch=this.batchMap[o.kind+o.variant],bounds=batch.geometry.boundingBox.max;
+    const radius=Math.max(Math.hypot(bounds.x,bounds.z),rx*1.6,rz*1.6)*o.scale;
+    const prop={item:o,batch,rx,rz,radius,height:bounds.y*o.scale,start:-1,end:-1};
     o.view=prop;return prop;
   }
+  /**
+   * 同步相机使用的逻辑尺寸和 WebGL 缓冲区，过滤宿主多次上报的相同尺寸。
+   * @returns {boolean} 只有实际改动时才需要让特效层重新分配缓冲区。
+   */
   resize(){
-    this.w=this.root.clientWidth;this.h=this.root.clientHeight;
-    this.renderer.setSize(this.w,this.h,false);
+    const w=this.root.clientWidth,h=this.root.clientHeight;
+    if(!w||!h)return false;
+    const ratio=Math.min(window.devicePixelRatio||1,this.maxDpr,Math.sqrt(2000000/(w*h)));
+    if(w===this.w&&h===this.h&&ratio===this.dpr)return false;
+    this.w=w;this.h=h;this.dpr=ratio;
+    this.renderer.setDrawingBufferSize(w,h,ratio);
+    return true;
   }
   reset(){
     for(const obj of this.items){obj.start=-1;obj.end=-1;}
@@ -134,7 +149,9 @@ export class World {
           scale=Math.max(.035,scale);
         }
       }
-      if(Math.abs(x-this.x)>lo+2.1||z<this.z-hi-2||z>this.z+hi+5)continue;
+      const margin=airborne?obj.radius+obj.height:obj.radius;
+      if(Math.abs(x-this.x)>lo+margin||z<this.z-hi-margin||
+          z>this.z+hi+margin+(obj.height+height+(o.lift||0))*this.cos/this.sin)continue;
       if(o.lift){height+=o.lift+.175*Math.sin(now*2.83+x);roll=.34*Math.cos(now*1.4+z);tilt=.25;angle+=.28*Math.sin(now*2+x);}
       // 靠近大型物体时把模型压低，始终能看清角色和回家点；不改变逻辑尺寸。
       if(!cover&&!airborne){

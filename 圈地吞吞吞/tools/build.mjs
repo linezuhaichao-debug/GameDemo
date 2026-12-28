@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const miniTool = process.argv[2] === '--xhs';
 const licenses = [
   ['Three.js', 'node_modules/three/LICENSE'],
   ['ZCOOL KuaiLe', 'LICENSE-FONT-ZCOOL.txt'],
@@ -13,27 +14,31 @@ const licenses = [
 const notices = await Promise.all(licenses.map(async ([name, file]) =>
   `${name}\n${await readFile(resolve(root, file), 'utf8')}`));
 
-// 仅在内存中生成 JS、CSS；字体 URL 按样式表所在目录解析。
+// 两个目标共用同一份游戏代码和许可声明。小工具禁止执行内联脚本，字体也必须独立装包。
 const { outputFiles, metafile } = await build({
   absWorkingDir: root,
-  entryPoints: ['src/main.js', 'src/style.css'],
+  entryPoints: miniTool ? ['src/main.js','src/minitool/shell.js','src/minitool/style.css'] :
+    ['src/main.js', 'src/style.css'],
+  entryNames: '[name]',
+  assetNames: 'fonts/[name]',
   outdir: 'dist',
   bundle: true,
   write: false,
   format: 'iife',
   platform: 'browser',
-  target: 'es2020',
+  target: miniTool ? ['es2017', 'chrome61'] : 'es2020',
   charset: 'utf8',
   minify: true,
   legalComments: 'none',
-  loader: { '.woff2': 'dataurl' },
+  loader: { '.woff2': miniTool ? 'file' : 'dataurl' },
   metafile: true,
 });
 const js = outputFiles.find(file => basename(file.path) === 'main.js');
 const css = outputFiles.find(file => basename(file.path) === 'style.css');
-if (!js || !css || outputFiles.length !== 2) throw new Error('离线包应只生成一份 JS 和一份 CSS。');
+if (!js || !css || outputFiles.length !== (miniTool ? 6 : 2)) throw new Error('离线包文件数量或入口异常。');
 for (const output of Object.values(metafile.outputs)) {
   for (const dep of output.imports) {
+    if (miniTool && dep.kind==='url-token' && Object.hasOwn(metafile.outputs,dep.path)) continue;
     if (!/^(data:|#)/i.test(dep.path)) throw new Error(`离线包仍引用外部资源：${dep.path}`);
   }
 }
@@ -51,13 +56,19 @@ function inline(tag, content) {
 }
 inline(/<script\s+type=["']importmap["']\s*>[\s\S]*?<\/script>/i,
   `<!-- Third-party licenses\n${notices.join('\n\n')}\n-->`);
-inline(/<link\s+rel=["']stylesheet["']\s+href=["']\.\/src\/style\.css["']\s*\/?>/i,
-  `<style>\n${css.text.replace(/<\/(style)/gi, '<\\/$1')}\n</style>`);
-inline(/<script\s+type=["']module["']\s+src=["']\.\/src\/main\.js["']\s*>\s*<\/script>/i,
-  `<script>\n${js.text.replace(/<\/(script)/gi, '<\\/$1')}\n</script>`);
+if(miniTool){
+  const {writeMiniTool}=await import('./minitool.mjs');
+  const destination=resolve(process.argv[3]||'dist-xhs');
+  await writeMiniTool(root,destination,html,outputFiles);
+} else {
+  inline(/<link\s+rel=["']stylesheet["']\s+href=["']\.\/src\/style\.css["']\s*\/?>/i,
+    `<style>\n${css.text.replace(/<\/(style)/gi, '<\\/$1')}\n</style>`);
+  inline(/<script\s+type=["']module["']\s+src=["']\.\/src\/main\.js["']\s*>\s*<\/script>/i,
+    `<script>\n${js.text.replace(/<\/(script)/gi, '<\\/$1')}\n</script>`);
 
-const dist = resolve(root, 'dist/index.html');
-const standalone = resolve(root, '..', '圈地吞吞吞.html');
-await mkdir(dirname(dist), { recursive: true });
-await Promise.all([dist, standalone].map(file => writeFile(file, html, 'utf8')));
-console.log(`离线版已生成（${Math.ceil(Buffer.byteLength(html) / 1024)} KiB）：\n${dist}\n${standalone}`);
+  const dist = resolve(root, 'dist/index.html');
+  const standalone = resolve(root, '..', '圈地吞吞吞.html');
+  await mkdir(dirname(dist), { recursive: true });
+  await Promise.all([dist, standalone].map(file => writeFile(file, html, 'utf8')));
+  console.log(`离线版已生成（${Math.ceil(Buffer.byteLength(html) / 1024)} KiB）：\n${dist}\n${standalone}`);
+}

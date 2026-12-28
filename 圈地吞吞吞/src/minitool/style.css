@@ -1,0 +1,57 @@
+@import '../style.css';
+
+/* 独立按钮和胶囊使用实测留白。未提供窗口信息时，在系统安全区后为菜单预留一行。 */
+#stage{
+  --unit:1vw;
+  --safe:calc(var(--safe-area-inset-top,0px) + 51px);
+  --bottom:calc(var(--safe-area-inset-bottom,0px) + 12px);
+}
+@supports (top:env(safe-area-inset-top)){
+  #stage{
+    --safe:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 51px);
+    --bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);
+  }
+}
+/* 标题页把静音放到开始按钮右侧，给宿主顶部控件留足空间。 */
+#stage[data-state=title] #sound{
+  top:auto;bottom:calc(var(--bottom) + 4.9% + 17.5 * var(--unit));
+  right:3%;width:calc(10.5 * var(--unit));height:calc(10.5 * var(--unit));
+  font-size:calc(5.4 * var(--unit));
+}
+.start-controls{gap:0}
+.tutorial{margin-top:calc(5.4 * var(--unit))}
+/* 按钮与计分牌的间距不用 Flex gap，避免旧内核将其忽略。 */
+.go,.tutorial,.stat,.meters,.xp,#warning,.total,.ticket dl{gap:0}
+.go i,.tutorial i,.stat i,.total i,#warning i{margin-right:.35em}
+.stat+.stat{margin-left:2%}
+.xp b{margin-right:5px}
+.ticket dl div+div{margin-left:calc(2 * var(--unit))}
+#upgrade,#toast{top:calc(var(--safe) + 115px)}
+#combo{top:calc(var(--safe) + 164px)}
+@media(max-height:580px){
+  .start-controls{bottom:calc(var(--bottom) + 3%)}
+  .tutorial{margin-top:14px}
+  #stage[data-state=title] #sound{bottom:calc(var(--bottom) + 3% + 14px + 10 * var(--unit))}
+  #upgrade,#toast{top:calc(var(--safe) + 100px)}
+  #combo{top:calc(var(--safe) + 135px)}
+}
+/* Chrome 61 没有容器单位、clamp 和 aspect-ratio。使用实际舞台宽度给核心布局定标。 */
+@supports not (width:1cqw){
+  body,#result,#progress{justify-items:center;align-items:center}
+  #game,#fx,#hud,#title,#result,#game canvas,#error,#fill,#progress,.sky{top:0;left:0}
+  #error,#progress{bottom:0;right:0;justify-content:center;align-content:center}
+  .go{min-height:calc(16 * var(--unit));font-size:calc(6.5 * var(--unit))}
+  .tutorial,#hint,#warning{font-size:calc(3.4 * var(--unit))}
+  .stat{font-size:calc(4.6 * var(--unit))}
+  .xp b,#toast,#upgrade{font-size:calc(3.8 * var(--unit))}
+  #radar{width:calc(18 * var(--unit));height:auto}
+  #combo{font-size:calc(8 * var(--unit));-webkit-text-stroke:1px #183971}
+  .ticket{border-radius:24px;padding:calc(12 * var(--unit)) 4% 7%}
+  .medal{width:calc(21 * var(--unit));height:calc(21 * var(--unit));font-size:calc(13 * var(--unit))}
+  .ticket h2{font-size:calc(7.6 * var(--unit))}
+  .ticket p,.ticket dl{font-size:calc(3.8 * var(--unit));margin:4% 0}
+  .ticket dd{font-size:calc(5.4 * var(--unit))}
+  .total{font-size:calc(10 * var(--unit));border-radius:18px}
+  button:focus{outline:2px solid var(--navy)}
+  @media(min-aspect-ratio:2/3){#stage{width:54vh;height:96vh}}
+}

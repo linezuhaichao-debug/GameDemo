@@ -3,11 +3,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clip} from './town.js';
 
 // 小怪兽模型以脸朝 +Z 建模。眼睛、下颚、四肢单独合批，方便改变表情和步态。
-const sphere=new T.SphereGeometry(1,24,16);
-const small=new T.SphereGeometry(1,12,9);
+const normal=[new T.SphereGeometry(1,24,16),new T.SphereGeometry(1,12,9)];
+const medium=[new T.SphereGeometry(1,18,12),new T.SphereGeometry(1,9,6)];
+const lightMesh=[new T.SphereGeometry(1,12,8),new T.SphereGeometry(1,7,5)];
 const white='#fffef6', ink='#132247', gum='#ff739b';
 const plastic=new T.MeshPhongMaterial({vertexColors:true,shininess:32,specular:0x394456});
-function pieces(parent) {
+function pieces(parent,[sphere,small]) {
   const parts=[];
   function add(geo,hex,x,y,z,w,h,d,rot=0,tilt=0) {
     const g=geo.index?geo.toNonIndexed():geo.clone();g.deleteAttribute('uv');
@@ -25,9 +26,10 @@ function pieces(parent) {
 }
 
 export class Monster {
-  constructor(parent,id) {
+  /** @param {T.Scene} parent 场景 @param {number} id 角色编号 @param {boolean} compact 移动端减面，主角保留更多曲面细节。 */
+  constructor(parent,id,compact=false) {
     const root=this.root=new T.Group(), body=this.body=new T.Group();parent.add(root);root.add(body);
-    const {add,ball,group}=pieces(body);
+    const {add,ball,group}=pieces(body,compact?(id===1?medium:lightMesh):normal);
     const skin=['','#1186ff','#ff792e','#9956f5','#0acc84'][id], light=['','#52dfff','#ffd257','#fa96ff','#b4f561'][id];
     const dark=['','#0962e0','#e34e36','#743ddb','#00ac83'][id];
     const cheekColor=['','#ff89a1','#ffad86','#f08bfa','#8eee92'][id];

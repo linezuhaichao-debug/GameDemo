@@ -1,11 +1,14 @@
 import {Match} from './game.js';
-import {STEP,XP,NAMES,clip} from './town.js';
+import {STEP,XP,NAMES} from './town.js';
 import {World} from './world.js';
 import {SoundKit} from './audio.js';
 import {Feedback,logo} from './feedback.js';
 import {svgIcons} from './icons.js';
+import {bindDisplay} from './display.js';
 
-const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
+const ui=Object.create(null);
+for(const el of document.querySelectorAll('[id]'))ui[el.id]=el;
+ui.retry.addEventListener('click',()=>window.location.reload());
 for(const icon of document.querySelectorAll('[data-icon]'))icon.innerHTML=svgIcons[icon.dataset.icon];
 const audio=new SoundKit();
 const feedback=new Feedback(ui,audio,announce);
@@ -17,7 +20,7 @@ const knob=ui.stick.firstElementChild;
 const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
 const keys=new Set();
 let world,state='title',muted=false,active=null,anchorX=0,anchorY=0;
-let previous=0,remaining=0,gameOverAt=Infinity,lastStep=0,warning=-1,visibleScore=0,prevLevel=0,prevXP=-1;
+let wake,remaining=0,gameOverAt=Infinity,lastStep=0,warning=-1,visibleScore=0,prevLevel=0,prevXP=-1;
 let budget=0,elapsed=0,frames=0,roundIndex=0;
 function text(el,value){if(el.textContent!==value)el.textContent=value;}
 function announce(key,str){
@@ -48,14 +51,14 @@ function event(kind,p,info){
   }
 }
 function start(){
-  if(!world||state==='play')return;
+  if(!wake||!ui.error.hidden||state==='play')return;
   audio.unlock();audio.reset();if(!muted)audio.start();
   match.reset(51+roundIndex++*223);feedback.reset();world.reset();
-  remaining=visibleScore=prevLevel=lastStep=0;prevXP=warning=-1;previous=performance.now();gameOverAt=Infinity;
+  remaining=visibleScore=prevLevel=lastStep=0;prevXP=warning=-1;gameOverAt=Infinity;
   state=ui.stage.dataset.state='play';
   for(const name in expires){expires[name]=0;ui[name].classList.remove('show');}
   ui.sound.hidden=false;ui.game.focus({preventScroll:true});
-  hud(0);world.render(0,false);
+  hud(0);world.render(0,false);wake();
 }
 function finish(){
   state=ui.stage.dataset.state='end';
@@ -112,7 +115,7 @@ function move(e){
   knob.style.transform=`translate(${dx*d}px,${dy*d}px)`;
 }
 function down(e){
-  if(state!=='play'||match.done||active!==null||e.button!==0||e.target.closest('button'))return;
+  if(!ui.error.hidden||state!=='play'||match.done||active!==null||e.button!==0||e.target.closest('button'))return;
   e.preventDefault();if(!muted)audio.unlock();active=e.pointerId;ui.stage.setPointerCapture(active);
   anchorX=e.clientX;anchorY=e.clientY;
   const rect=ui.stage.getBoundingClientRect();
@@ -120,50 +123,59 @@ function down(e){
   ui.stick.hidden=false;ui.stage.classList.add('drag');knob.style.transform='none';
 }
 function key(e){
+  if(!ui.error.hidden)return;
   const name=e.key.length===1?e.key.toLowerCase():e.key;
   if(name==='m' && e.type==='keydown'&&!e.repeat){toggle();return;}
-  if(state!=='play'||!Object.hasOwn(directions,name))return;
+  if(state!=='play'||!Object.prototype.hasOwnProperty.call(directions,name))return;
   e.preventDefault();if(e.type==='keydown')keys.add(name);else keys.delete(name);
   let x=0,z=0;for(const k of keys){x+=directions[k][0];z+=directions[k][1];}
   if(x||z)match.steer(x,z);
 }
-function resize(){world.resize();feedback.resize(world.w,world.h,world.dpr);}
-function frame(stamp){
-  const dt=clip((stamp-previous)/1000,0,.15);previous=stamp;
-  if(!document.hidden && state!=='end'){
-    if(state==='play'){
-      remaining+=dt;
-      while(remaining>=STEP&&!match.done){match.tick();remaining-=STEP;}
-      hud(dt);
-    }
-    world.render(dt,state==='title');
-    if(match.done&&world.now>=gameOverAt)finish();
-    // 持续的过高帧耗才降低分辨率，避免偶发卡顿造成画质来回波动。
-    if(state==='play'&&dt>0){
-      elapsed+=dt;frames++;if(dt>.023)budget++;
-      if(elapsed>3){
-        if(budget>.32*frames&&world.dpr>1.05){world.dpr=Math.max(1,world.dpr-.25);world.renderer.setPixelRatio(world.dpr);resize();}
-        frames=elapsed=budget=0;
+/**
+ * @param {number} dt 前台相邻两帧的间隔（秒），恢复首帧为零。
+ * @returns {boolean} 结算面板静止后停止主动绘制。
+ */
+function frame(dt){
+  if(state==='play'){
+    remaining+=dt;
+    while(remaining>=STEP&&!match.done){match.tick();remaining-=STEP;}
+    hud(dt);
+  }
+  // 持续的过高帧耗才降低分辨率，避免偶发卡顿造成画质来回波动。
+  if(state==='play'&&dt>0){
+    elapsed+=dt;frames++;if(dt>.023)budget++;
+    if(elapsed>3){
+      if(budget>.32*frames&&world.dpr>1.05){
+        world.maxDpr=Math.max(1,world.dpr-.25);
+        if(world.resize())feedback.resize(world.w,world.h,world.dpr);
       }
+      frames=elapsed=budget=0;
     }
   }
-  requestAnimationFrame(frame);
+  world.render(dt,state==='title');
+  if(match.done&&world.now>=gameOverAt)finish();
+  return state!=='end';
 }
 async function init(){
   ui.stick.hidden=true;setSound(true);
-  const fonts=Promise.allSettled([document.fonts.load('278px Playful','圈地吞'),document.fonts.load('800 17px TownFace','开始游戏'),document.fonts.load('800 17px InterLocal','0123456789')]);
-  world=new World(ui.game,match,feedback);resize();
-  ui.play.onclick=ui.again.onclick=start;ui.sound.onclick=toggle;
+  const fonts=document.fonts&&Promise.all([
+    document.fonts.load('278px Playful','圈地吞'),
+    document.fonts.load('800 17px TownFace','开始游戏'),
+    document.fonts.load('800 17px InterLocal','0123456789')
+  ].map(job=>job.catch(()=>null)));
+  // 让出一个绘制周期，先展示静态规则和入口，再创建几何体和纹理。
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  world=new World(ui.game,match,feedback);
+  ui.play.addEventListener('click',start);ui.again.addEventListener('click',start);ui.sound.addEventListener('click',toggle);
   ui.stage.addEventListener('pointerdown',down);ui.stage.addEventListener('pointermove',move);
   for(const name of ['pointerup','pointercancel','lostpointercapture'])ui.stage.addEventListener(name,release);
-  ui.stage.oncontextmenu=e=>e.preventDefault();
+  ui.stage.addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
   document.addEventListener('keydown',key);document.addEventListener('keyup',key);
   window.addEventListener('blur',()=>release());
-  document.addEventListener('visibilitychange',()=>{release();previous=performance.now();if(document.hidden)audio.reset();});
-  new ResizeObserver(()=>{resize();if(state==='end')world.render(0);}).observe(ui.stage);
-  await fonts;logo(ui.logo);world.render(0,true);
-  ui.play.disabled=false;previous=performance.now();requestAnimationFrame(frame);
+  await fonts;logo(ui.logo);ui.loading.hidden=true;
+  wake=bindDisplay({world,ui,tick:frame,suspend:()=>{release();audio.reset();},redraw:()=>world.render(0,state==='title')});
+  ui.play.disabled=false;
   // 可选本地回归指标，只读快照，不提供修改对局的入口。
   if(location.search.includes('stats=1'))window.gameStats=()=>({state,clock:match.clock,alive:match.players.map(p=>p.alive),loops:match.players.map(p=>p.loops),
     count:match.me.count,level:match.me.level,manual:match.manual,x:match.me.x,z:match.me.z,dir:match.me.dir,score:match.me.score,

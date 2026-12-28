@@ -7,7 +7,15 @@ function streets() {
   const c=canvas.getContext('2d'), random=rng(409);
   c.scale(32,32);
   const rect=(x,z,w,h,r,color)=>{
-    c.beginPath(); c.roundRect(x,z,w,h,r);c.fillStyle=color;c.fill();
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x,z,w,h,r);
+    else {
+      // 旧 WebView 没有 roundRect。短边限制与原生圆角矩形一致。
+      const k=Math.min(r,w/2,h/2);
+      c.moveTo(x+k,z);c.arcTo(x+w,z,x+w,z+h,k);c.arcTo(x+w,z+h,x,z+h,k);
+      c.arcTo(x,z+h,x,z,k);c.arcTo(x,z,x+w,z,k);c.closePath();
+    }
+    c.fillStyle=color;c.fill();
   };
   rect(0,0,64,64,0,'#a1b3bd');
   for(let i=0;i<4;i++) for(let j=0;j<4;j++) {

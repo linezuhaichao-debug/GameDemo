@@ -1,13 +1,20 @@
 // 在独立的浏览器配置中启动离线交付物。仅用真实输入事件和只读指标，不直接改游戏状态。
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 
 const full=process.argv.includes('--full');
-const url=new URL('../dist/index.html?stats=1',import.meta.url).href;
+// 同一套真实输入同时覆盖常规离线页和解压后的平台版本，截图按构建目标分开。
+const xhs=process.env.XHS_PREVIEW;
+const shots=process.env.QA_DIR||'.qa';
+const entry=xhs?pathToFileURL(resolve(xhs,'index.html')):new URL('../dist/index.html',import.meta.url);
+entry.searchParams.set('stats','1');
+const url=entry.href;
 const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||'chrome'});
 const errors=[];
-await mkdir('.qa',{recursive:true});
+await mkdir(shots,{recursive:true});
 async function open(width,height,touch=false,scale=1) {
   const p=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:scale});
   p.on('pageerror',error=>errors.push(error.message));
@@ -18,7 +25,7 @@ async function open(width,height,touch=false,scale=1) {
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight),true);
   return p;
 }
-const shot=(p,name)=>p.screenshot({path:`.qa/${name}.png`,scale:'css'});
+const shot=(p,name)=>p.screenshot({path:resolve(shots,name+'.png'),scale:'css'});
 const read=p=>p.evaluate(()=>gameStats());
 const waitTime=(p,t)=>p.waitForFunction(s=>150-gameStats().clock>=s || gameStats().state==='end',t,{timeout:20000});
 async function swipe(client,dx,dy) {

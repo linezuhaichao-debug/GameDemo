@@ -55,6 +55,27 @@ python tools/fonts.py
 npm run build
 ```
 
+## 小红书小工具
+
+在本目录执行以下 PowerShell 命令。构建使用已有的 esbuild 和 Python 3.9+ 标准库，渲染发布素材和浏览器测试需要 Chrome。可以通过 `PYTHON` 和 `BROWSER_CHANNEL` 环境变量指定其他已安装的运行环境。
+
+```powershell
+$out = 'E:\小红书\圈地吞吞吞'
+node tools/build.mjs --xhs $out
+node tools/minitool-art.mjs $out
+node tests/minitool.mjs "$out\preview"
+$env:XHS_PREVIEW = "$out\preview"
+$env:QA_DIR = "$out\测试截图"
+node tests/browser.mjs --full
+Remove-Item Env:XHS_PREVIEW,Env:QA_DIR
+```
+
+不传输出目录时，`npm run build:xhs`、`npm run art:xhs`、`npm run check:xhs` 均使用 `dist-xhs`。普通 `npm run build` 仍生成两份可独立打开的单文件。小工具版只把入口、两份经典脚本、样式表和三份字体放入 ZIP，保留原许可证。图标和封面由标题场景独立渲染，单独上传。
+
+在[小红书创作服务平台](https://creator.xiaohongshu.com/new/red-app)的「小工具」中选择「休闲玩法」。已有作品更新时沿用原记录。按[平台规则](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip)核验生成的 `圈地吞吞吞.zip`。只读取窗口信息避让菜单，未使用相册、摄像头、麦克风、位置、头像昵称、AI 或排行榜。应用保持单机运行。
+
+测试覆盖静态首屏、缺失窗口接口、胶囊避让、后台暂停和 WebGL 上下文恢复。仍需支持 WebGL 2，初始化失败时页面提供重试。提交前用同一 ZIP 在创服模拟器及 Android、iOS 真机确认开局、滑动方向、回家吞物、音效、切后台、断线出局、超时和重开，并核对控制区没有被宿主菜单遮挡。桌面浏览器模拟不能替代真机测试。
+
 ## 项目结构
 
 ```text
