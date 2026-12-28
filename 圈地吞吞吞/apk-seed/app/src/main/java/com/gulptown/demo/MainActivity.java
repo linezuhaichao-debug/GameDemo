@@ -61,8 +61,8 @@ public final class MainActivity extends Activity {
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        // android_asset 不依赖一般文件读权限。字体和游戏代码都内嵌在这一页。
-        settings.setAllowFileAccess(false);
+        // 此开关本身不限于 assets；下方 WebViewClient 限制入口与请求，页面不接受外部地址。
+        settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
