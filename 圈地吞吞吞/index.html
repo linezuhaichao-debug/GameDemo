@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#66d5ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="拖动小怪兽，回到蓝色领地，吞掉一整条街！">
+  <title>圈地吞吞吞</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <main id="stage" data-state="title" aria-label="圈地吞吞吞">
+    <div id="game" tabindex="-1" role="application" aria-label="拖动或按方向键控制小怪兽"></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <section id="title" aria-label="开始界面">
+      <div class="sky"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
+      <h1 aria-label="圈地吞吞吞"><canvas id="logo" width="1440" height="588"></canvas></h1>
+      <div class="start-controls">
+        <button class="go" id="play" type="button" disabled><i data-icon="play"></i><span>开始游戏</span></button>
+        <div class="tutorial"><i data-icon="hand"></i>拖动转向，绕一圈回到蓝色领地</div>
+      </div>
+    </section>
+    <section id="hud" aria-label="对局信息">
+      <div class="meters">
+        <div class="stat"><i data-icon="star"></i><b id="score">0</b></div>
+        <div class="stat" id="timer"><i data-icon="timer"></i><b id="time">02:30</b></div>
+        <div class="stat"><i data-icon="flag"></i><b id="area">0.9%</b></div>
+      </div>
+      <div class="xp"><b id="level">Lv.1</b><div class="rail"><div id="fill"></div><span id="progress"></span></div></div>
+      <canvas id="radar" width="208" height="208" aria-label="领地和轨迹小地图"></canvas>
+      <div id="warning"><i data-icon="warning"></i>对手靠近轨迹，快回家！</div>
+      <div id="combo"></div><div id="upgrade" role="status"></div><div id="toast"></div>
+      <div id="hint"></div><div id="stick"><i></i></div>
+    </section>
+    <section id="result" aria-label="本局结算">
+      <div class="ticket">
+        <i class="medal" data-icon="medal"></i>
+        <h2 id="headline"></h2><p id="why"></p>
+        <div class="total"><i data-icon="star"></i><b id="finalScore"></b></div>
+        <dl>
+          <div><dt>领地面积</dt><dd id="finalArea"></dd></div>
+          <div><dt>收集物品</dt><dd id="finalCount"></dd></div>
+          <div><dt>最高等级</dt><dd id="finalLevel"></dd></div>
+        </dl>
+        <button id="again" class="go" type="button"><i data-icon="retry"></i><span>再来一局</span></button>
+      </div>
+    </section>
+    <button id="sound" type="button" aria-label="关闭音效" aria-pressed="true"></button>
+    <div id="error" hidden role="alert">当前浏览器无法启动 3D 画面。请启用硬件加速，用支持 WebGL 2 的新版 Chrome 或 Safari 打开。</div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
