@@ -1,0 +1,15 @@
+{
+  "name": "pixel-warband",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "像素战团：原创竖屏 3D 体素沙盘即时战略浏览器 Demo",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": { "three": "^0.188.0" },
+  "devDependencies": { "esbuild": "^0.27.4", "vite": "^8.4.6" }
+}
