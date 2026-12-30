@@ -1,0 +1,94 @@
+{
+  "width": 320,
+  "height": 568,
+  "mode": "touch",
+  "quality": "low",
+  "chrome": "159.0.8154.113",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002582) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 655,
+  "wallSeconds": 201,
+  "reports": [
+    {
+      "mission": "DEPOT",
+      "seconds": 28.5,
+      "stars": 3,
+      "wallet": {
+        "alloy": 130,
+        "energy": 80
+      },
+      "original": 6,
+      "survivors": 6
+    },
+    {
+      "mission": "BRIDGE",
+      "seconds": 41.8,
+      "stars": 3,
+      "wallet": {
+        "alloy": 120,
+        "energy": 90
+      },
+      "original": 8,
+      "survivors": 7
+    },
+    {
+      "mission": "RAILYARD",
+      "seconds": 10,
+      "stars": 3,
+      "wallet": {
+        "alloy": 200,
+        "energy": 130
+      },
+      "original": 8,
+      "survivors": 8
+    },
+    {
+      "mission": "PORT",
+      "seconds": 56.5,
+      "stars": 3,
+      "wallet": {
+        "alloy": 180,
+        "energy": 135
+      },
+      "original": 10,
+      "survivors": 9
+    }
+  ],
+  "stats": {
+    "M01": {
+      "windows": 21,
+      "min": 21.2,
+      "median": 60,
+      "maxCalls": 33,
+      "maxTriangles": 91478
+    },
+    "city": {
+      "windows": 11,
+      "min": 60,
+      "median": 60,
+      "maxCalls": 32,
+      "maxTriangles": 36142
+    },
+    "region": {
+      "windows": 5,
+      "min": 58,
+      "median": 60,
+      "maxCalls": 39,
+      "maxTriangles": 57060
+    },
+    "M02": {
+      "windows": 29,
+      "min": 60,
+      "median": 60,
+      "maxCalls": 34,
+      "maxTriangles": 78430
+    },
+    "M03": {
+      "windows": 39,
+      "min": 60,
+      "median": 60,
+      "maxCalls": 33,
+      "maxTriangles": 61218
+    }
+  },
+  "errors": []
+}

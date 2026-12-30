@@ -1,0 +1,24 @@
+[
+  {
+    "issue_id": "I001", "priority": "P1", "diagnosis_pack": "single_player_pacing_diagnosis",
+    "symptom": "现版桥镇一次点主控点与先增援两组各 50 局，全获三星；用时中位数只差 0.3 秒。",
+    "evidence_refs": ["E02", "E03", "E04", "E08", "E13", "E14"],
+    "root_cause_hypothesis": "自动交战覆盖了任务路径，额外判断的回报很难在胜负或星级上看出。",
+    "impact": "路线、点名、增援是否值得玩家主动操作。",
+    "fix_action": "先评审 N1 截断呼援与 N2 双桥取舍。首测把分波、呼援和地形逐步加入同一桥镇。",
+    "owner": "关卡策划与战斗设计", "not_implemented": true,
+    "validation": {"method":"同队配对模拟与十人探索性盲测", "metric":"通关、三星、路线、敌援发车、占点中断、事后复述", "pass_threshold":"观察后决定脚本至少 45/50 通关、35/50 三星；直达脚本至多 20/50 三星。", "stop_condition":"两条指令始终没有差别，或见到联络车就点永远占优。"},
+    "validation_ref": "验证计划.md"
+  },
+  {
+    "issue_id": "I002", "priority": "P1", "diagnosis_pack": "single_player_pacing_diagnosis",
+    "symptom": "三关不增援时，单局最长开火间隔中位数为 21.00、15.23、11.23 秒；最密集 2.2 秒开过火的敌方单位数中位数为 2、2、3。",
+    "evidence_refs": ["E01", "E02", "E09", "E10", "E13"],
+    "root_cause_hypothesis": "长路段与孤立守卫令敌军很少同时施压；仅由截图不能证明此点。",
+    "impact": "交锋密度和使用增援、场景机关的实际收益。",
+    "fix_action": "在补给后的直路加一组遭遇；港湾后测 N3 吊机落箱。",
+    "owner": "关卡策划与交互设计", "not_implemented": true,
+    "validation": {"method":"相同命令复核开火窗口及早按、晚按、不按对照", "metric":"最长开火间隔、交火峰值、永久生还、场景可读性", "pass_threshold":"空档缩短、交火密度增加，且不依靠机关也能通关。", "stop_condition":"看不清敌方预警、落箱时机没有差异，或必须使用才能过关。"},
+    "validation_ref": "验证计划.md"
+  }
+]

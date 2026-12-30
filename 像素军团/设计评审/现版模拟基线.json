@@ -1,0 +1,230 @@
+[
+  {
+    "node": "DEPOT",
+    "route": "direct",
+    "power": 394,
+    "scriptedRuns": 50,
+    "wins": 50,
+    "threeStars": 50,
+    "secondsMinMedianMax": [
+      29.37,
+      29.87,
+      30.33
+    ],
+    "survivorsMinMedianMax": [
+      6,
+      6,
+      6
+    ],
+    "killsMinMedianMax": [
+      4,
+      4,
+      4
+    ],
+    "ordersMinMedianMax": [
+      3,
+      3,
+      3
+    ],
+    "longestFireGapMinMedianMax": [
+      20.8,
+      21,
+      21.23
+    ],
+    "peakDistinctRedShootingIn2_2sMinMedianMax": [
+      1,
+      2,
+      2
+    ]
+  },
+  {
+    "node": "DEPOT",
+    "route": "supply",
+    "power": 394,
+    "scriptedRuns": 50,
+    "wins": 50,
+    "threeStars": 50,
+    "secondsMinMedianMax": [
+      26.93,
+      28.02,
+      28.2
+    ],
+    "survivorsMinMedianMax": [
+      6,
+      6,
+      6
+    ],
+    "killsMinMedianMax": [
+      4,
+      4,
+      4
+    ],
+    "ordersMinMedianMax": [
+      4,
+      4,
+      4
+    ],
+    "longestFireGapMinMedianMax": [
+      18.93,
+      19.28,
+      19.6
+    ],
+    "peakDistinctRedShootingIn2_2sMinMedianMax": [
+      1,
+      2,
+      2
+    ]
+  },
+  {
+    "node": "BRIDGE",
+    "route": "direct",
+    "power": 511,
+    "scriptedRuns": 50,
+    "wins": 50,
+    "threeStars": 50,
+    "secondsMinMedianMax": [
+      41.27,
+      42.6,
+      43.7
+    ],
+    "survivorsMinMedianMax": [
+      6,
+      7,
+      8
+    ],
+    "killsMinMedianMax": [
+      5,
+      5,
+      6
+    ],
+    "ordersMinMedianMax": [
+      1,
+      1,
+      1
+    ],
+    "longestFireGapMinMedianMax": [
+      14.67,
+      15.23,
+      16.03
+    ],
+    "peakDistinctRedShootingIn2_2sMinMedianMax": [
+      2,
+      2,
+      2
+    ]
+  },
+  {
+    "node": "BRIDGE",
+    "route": "supply",
+    "power": 511,
+    "scriptedRuns": 50,
+    "wins": 50,
+    "threeStars": 50,
+    "secondsMinMedianMax": [
+      40.87,
+      42.9,
+      45.3
+    ],
+    "survivorsMinMedianMax": [
+      6,
+      8,
+      8
+    ],
+    "killsMinMedianMax": [
+      5,
+      6,
+      6
+    ],
+    "ordersMinMedianMax": [
+      3,
+      3,
+      3
+    ],
+    "longestFireGapMinMedianMax": [
+      8.93,
+      13.32,
+      22.33
+    ],
+    "peakDistinctRedShootingIn2_2sMinMedianMax": [
+      1,
+      2,
+      2
+    ]
+  },
+  {
+    "node": "PORT",
+    "route": "direct",
+    "power": 695,
+    "scriptedRuns": 50,
+    "wins": 50,
+    "threeStars": 50,
+    "secondsMinMedianMax": [
+      56.63,
+      58.6,
+      60.3
+    ],
+    "survivorsMinMedianMax": [
+      6,
+      7,
+      9
+    ],
+    "killsMinMedianMax": [
+      11,
+      11,
+      11
+    ],
+    "ordersMinMedianMax": [
+      3,
+      3,
+      3
+    ],
+    "longestFireGapMinMedianMax": [
+      10.83,
+      11.23,
+      12.07
+    ],
+    "peakDistinctRedShootingIn2_2sMinMedianMax": [
+      2,
+      3,
+      3
+    ]
+  },
+  {
+    "node": "PORT",
+    "route": "supply",
+    "power": 695,
+    "scriptedRuns": 50,
+    "wins": 50,
+    "threeStars": 50,
+    "secondsMinMedianMax": [
+      55.17,
+      57.17,
+      58.77
+    ],
+    "survivorsMinMedianMax": [
+      6,
+      8,
+      9
+    ],
+    "killsMinMedianMax": [
+      11,
+      11,
+      11
+    ],
+    "ordersMinMedianMax": [
+      4,
+      4,
+      4
+    ],
+    "longestFireGapMinMedianMax": [
+      10.83,
+      11.23,
+      12.07
+    ],
+    "peakDistinctRedShootingIn2_2sMinMedianMax": [
+      2,
+      3,
+      3
+    ]
+  }
+]
