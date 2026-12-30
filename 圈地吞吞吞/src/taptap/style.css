@@ -1,0 +1,21 @@
+/* 复用已验收的竖屏尺寸、刘海留白和低版本 WebView 回退，不引入小红书宿主脚本。 */
+@import '../minitool/style.css';
+
+/* 黄色的免费重开保持原位和主按钮层级。下方独立放置带播放标识的可选视频入口。 */
+#revival{margin-top:calc(5 * var(--unit))}
+#watchAd{
+  width:92%;min-height:calc(13 * var(--unit));border:3px solid white;border-radius:99px;
+  color:#114761;font-size:calc(4.8 * var(--unit));font-weight:900;
+  background:linear-gradient(#afffee,#6be6d5);
+  box-shadow:inset 0 -4px #38cdbf,0 3px 0 #1b8797,0 5px 10px #1746822e;
+  transition:transform .13s;
+}
+#watchAd svg{width:1.15em;height:1.15em;margin-right:.42em}
+#watchAd:active:not(:disabled){transform:translateY(2px)}
+#watchAd:disabled{cursor:progress;opacity:.64}
+#adHelp{color:#416281;font-size:calc(3.35 * var(--unit));line-height:1.5;margin-top:calc(3 * var(--unit))}
+@media(min-aspect-ratio:3/5){
+  .ticket{padding-top:calc(10 * var(--unit));padding-bottom:calc(5 * var(--unit))}
+  .ticket dl{margin:4% 0 6%}
+  .ticket p{margin:2% 0 4%}
+}

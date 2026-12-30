@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const miniTool = process.argv[2] === '--xhs';
+const tapPlay = process.argv[2] === '--taptap';
+const mobile = miniTool || tapPlay;
 const licenses = [
   ['Three.js', 'node_modules/three/LICENSE'],
   ['ZCOOL KuaiLe', 'LICENSE-FONT-ZCOOL.txt'],
@@ -14,11 +16,12 @@ const licenses = [
 const notices = await Promise.all(licenses.map(async ([name, file]) =>
   `${name}\n${await readFile(resolve(root, file), 'utf8')}`));
 
-// 两个目标共用同一份游戏代码和许可声明。小工具禁止执行内联脚本，字体也必须独立装包。
+// 各目标共用游戏代码和许可声明。移动版字体随包分离，广告模块仅进 TapTap 构建。
 const { outputFiles, metafile } = await build({
   absWorkingDir: root,
+  define: { 'import.meta.tapPlay': String(tapPlay) },
   entryPoints: miniTool ? ['src/main.js','src/minitool/shell.js','src/minitool/style.css'] :
-    ['src/main.js', 'src/style.css'],
+    ['src/main.js', tapPlay ? 'src/taptap/style.css' : 'src/style.css'],
   entryNames: '[name]',
   assetNames: 'fonts/[name]',
   outdir: 'dist',
@@ -26,19 +29,20 @@ const { outputFiles, metafile } = await build({
   write: false,
   format: 'iife',
   platform: 'browser',
-  target: miniTool ? ['es2017', 'chrome61'] : 'es2020',
+  target: mobile ? ['es2017', 'chrome61'] : 'es2020',
   charset: 'utf8',
   minify: true,
   legalComments: 'none',
-  loader: { '.woff2': miniTool ? 'file' : 'dataurl' },
+  loader: { '.woff2': mobile ? 'file' : 'dataurl' },
   metafile: true,
 });
 const js = outputFiles.find(file => basename(file.path) === 'main.js');
 const css = outputFiles.find(file => basename(file.path) === 'style.css');
-if (!js || !css || outputFiles.length !== (miniTool ? 6 : 2)) throw new Error('离线包文件数量或入口异常。');
+if (!js || !css || outputFiles.length !== (miniTool ? 6 : tapPlay ? 5 : 2)) throw new Error('离线包文件数量或入口异常。');
+if(js.text.includes('createRewardedVideoAd')!==tapPlay)throw Error('广告接口与目标平台不匹配');
 for (const output of Object.values(metafile.outputs)) {
   for (const dep of output.imports) {
-    if (miniTool && dep.kind==='url-token' && Object.hasOwn(metafile.outputs,dep.path)) continue;
+    if (mobile && dep.kind==='url-token' && Object.hasOwn(metafile.outputs,dep.path)) continue;
     if (!/^(data:|#)/i.test(dep.path)) throw new Error(`离线包仍引用外部资源：${dep.path}`);
   }
 }
@@ -56,7 +60,10 @@ function inline(tag, content) {
 }
 inline(/<script\s+type=["']importmap["']\s*>[\s\S]*?<\/script>/i,
   `<!-- Third-party licenses\n${notices.join('\n\n')}\n-->`);
-if(miniTool){
+if(tapPlay){
+  const {writeTapPlay}=await import('./taptap.mjs');
+  await writeTapPlay(root,resolve(process.argv[3]||'dist-taptap'),html,outputFiles);
+} else if(miniTool){
   const {writeMiniTool}=await import('./minitool.mjs');
   const destination=resolve(process.argv[3]||'dist-xhs');
   await writeMiniTool(root,destination,html,outputFiles);

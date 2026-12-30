@@ -6,6 +6,8 @@
   "description": "圈地吞吞吞 · 单机 3D 玩具城市圈地游戏",
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:taptap": "node tools/build.mjs --taptap",
+    "check:taptap": "node tests/taptap.mjs",
     "build:xhs": "node tools/build.mjs --xhs",
     "art:xhs": "node tools/minitool-art.mjs",
     "check:xhs": "node tests/minitool.mjs",

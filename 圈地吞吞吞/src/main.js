@@ -5,6 +5,7 @@ import {SoundKit} from './audio.js';
 import {Feedback,logo} from './feedback.js';
 import {svgIcons} from './icons.js';
 import {bindDisplay} from './display.js';
+import {createReviveOffer} from './taptap/revive.js';
 
 const ui=Object.create(null);
 for(const el of document.querySelectorAll('[id]'))ui[el.id]=el;
@@ -13,6 +14,9 @@ for(const icon of document.querySelectorAll('[data-icon]'))icon.innerHTML=svgIco
 const audio=new SoundKit();
 const feedback=new Feedback(ui,audio,announce);
 const match=new Match(event);
+// 只有 TapTap 出包时才编译广告入口，源站预览及其他渠道不依赖宿主。
+const offerRevive=import.meta.tapPlay?createReviveOffer(ui,match,resumeRound):null;
+let waitingForAim=false;
 const expires={combo:0,upgrade:0,toast:0},messageTime={combo:1.06,upgrade:1.83,toast:1.18};
 const pad=n=>String(n).padStart(2,'0');
 const format=new Intl.NumberFormat('zh-CN');
@@ -74,6 +78,30 @@ function finish(){
   text(ui.finalScore,format.format(p.score));text(ui.finalLevel,'Lv.'+p.level);
   text(ui.finalCount,String(p.count));text(ui.finalArea,match.percent().toFixed(2)+'%');
   ui.finalArea.title=p.area+' 格';ui.again.focus({preventScroll:true});ui.sound.hidden=true;
+  if(import.meta.tapPlay)offerRevive();
+}
+/**
+ * 复活后将镜头直接移回领地。新方向输入前冻结对局，视频播放与等待均不消耗时间。
+ * @returns {void}
+ */
+function resumeRound(){
+  release();audio.reset();feedback.reset();
+  gameOverAt=Infinity;remaining=0;lastStep=match.time;visibleScore=match.me.score;
+  for(const name in expires){expires[name]=0;ui[name].classList.remove('show');}
+  waitingForAim=true;state=ui.stage.dataset.state='play';
+  ui.sound.hidden=false;ui.game.focus({preventScroll:true});
+  world.view(1,false);hud(0);text(ui.hint,'已复活 · 拖动继续');
+  wake();
+}
+/**
+ * 复活后第一笔从静止状态出发，直接采用新的输入方向，不沿出局前的朝向滑出领地。
+ * @returns {void}
+ */
+function continueAfterAim(){
+  if(waitingForAim){
+    waitingForAim=false;match.me.dir=match.me.want;
+    audio.unlock();wake();
+  }
 }
 function hud(dt){
   const p=match.me,n=Math.ceil(match.clock);
@@ -107,6 +135,7 @@ function move(e){
   const dx=e.clientX-anchorX,dy=e.clientY-anchorY,len=Math.hypot(dx,dy);
   if(len<4)return;
   match.steer(dx,dy/world.sin);
+  if(import.meta.tapPlay)continueAfterAim();
   // 长拖动时原点跟随拇指滑移；反向不必走回初次按下的位置。
   const d=Math.min(1,33/len);
   anchorX=e.clientX-dx*d;anchorY=e.clientY-dy*d;
@@ -129,13 +158,17 @@ function key(e){
   if(state!=='play'||!Object.prototype.hasOwnProperty.call(directions,name))return;
   e.preventDefault();if(e.type==='keydown')keys.add(name);else keys.delete(name);
   let x=0,z=0;for(const k of keys){x+=directions[k][0];z+=directions[k][1];}
-  if(x||z)match.steer(x,z);
+  if(x||z){
+    match.steer(x,z);
+    if(import.meta.tapPlay)continueAfterAim();
+  }
 }
 /**
  * @param {number} dt 前台相邻两帧的间隔（秒），恢复首帧为零。
  * @returns {boolean} 结算面板静止后停止主动绘制。
  */
 function frame(dt){
+  if(import.meta.tapPlay&&waitingForAim){world.render(0,false);return false;}
   if(state==='play'){
     remaining+=dt;
     while(remaining>=STEP&&!match.done){match.tick();remaining-=STEP;}

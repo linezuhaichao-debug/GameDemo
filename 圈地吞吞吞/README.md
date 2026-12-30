@@ -76,12 +76,27 @@ Remove-Item Env:XHS_PREVIEW,Env:QA_DIR
 
 测试覆盖静态首屏、缺失窗口接口、胶囊避让、后台暂停和 WebGL 上下文恢复。仍需支持 WebGL 2，初始化失败时页面提供重试。提交前用同一 ZIP 在创服模拟器及 Android、iOS 真机确认开局、滑动方向、回家吞物、音效、切后台、断线出局、超时和重开，并核对控制区没有被宿主菜单遮挡。桌面浏览器模拟不能替代真机测试。
 
+## TapTap Play 竖屏 H5
+
+```sh
+node tools/build.mjs --taptap dist-taptap
+node --test tests/*.test.js
+node tests/taptap.mjs dist-taptap/game
+```
+
+上传目录为 `dist-taptap/game`，内含入口、脚本、样式和三个字体。广告位为本游戏的竖屏激励位。仅 TapTap 构建包含广告调用，普通浏览器没有宿主接口时保留免费重开。
+
+首次启动累计前台时间达到 60 秒后，若轨迹被切断且仍有领地和剩余时间，玩家可以自愿看完一条广告复活。每局最多成功一次。复活后拖动或按方向键继续，继承分数、领地、等级、对手状态和剩余时间。占地全失或自然计时结束时不提供复活。
+
+浏览器回归使用本机 Chrome 及模拟广告回调，不请求真实广告。真机自测时用 TapTap 扫开发版自测码，在首分钟后被对手切断轨迹，分别检查提前关闭、完整观看、再次断线及免费重开。发布前按实际广告能力核对隐私及联网声明。
+
 ## 项目结构
 
 ```text
 dist/index.html         可直接打开的离线版
 index.html              源码入口（使用本机开发预览）
 src/main.js             页面生命周期、触控与 HUD
+src/taptap/             前台计时、视频回调、断线复活和结算入口
 src/game.js             60 Hz 局内与圈地判定
 src/bot.js              共用规则的三名对手
 src/town.js             分档物品配置、对称地形与成长配置
