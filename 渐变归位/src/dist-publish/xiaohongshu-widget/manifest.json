@@ -1,0 +1,21 @@
+{
+  "platformId": "xiaohongshu-widget",
+  "platformName": "小红书小工具",
+  "tier": "B",
+  "title": "渐变归位 · 完整版",
+  "summary": "",
+  "version": "1.0.0",
+  "artifact": {
+    "zipPath": "D:\\UGit\\GameDemo\\渐变归位\\src\\dist-publish\\xiaohongshu-widget\\渐变归位_完整版-xiaohongshu-widget.zip",
+    "fileCount": 25,
+    "rawBytes": 745773,
+    "zipBytes": 676890,
+    "sha256": "8674c28a2961c92f863f64a65ab2ae186ac8f4133b49dc7f517f7de400d4e502"
+  },
+  "guidePath": "D:\\UGit\\GameDemo\\渐变归位\\src\\dist-publish\\xiaohongshu-widget\\UPLOAD_CHECKLIST.md",
+  "portalUrl": "https://creator.xiaohongshu.com/",
+  "warnings": [
+    "未检测到默认封面图（cover.png / cover.jpg）且配置中未指定 cover。"
+  ],
+  "generatedAt": "2026-12-30T13:15:01.893Z"
+}

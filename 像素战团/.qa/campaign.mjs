@@ -62,8 +62,8 @@ try{
     await shot(i+'-result');assert.equal(result.mode,'victory');
     await button('primary');
   }
-  assert.equal((await snap()).level,2);assert.equal((await snap()).mode,'play');
-  await button('pause');await button('back');await p.locator('[data-level="1"]').tap();await button('launch');
+  assert.equal((await snap()).level,3);assert.equal((await snap()).mode,'play');
+  await button('pause');await button('back');await p.locator('#chapters button').first().tap();await p.locator('[data-level="1"]').tap();await button('launch');
   await p.waitForFunction(()=>window.brigade().edge!==null);await tap((await snap()).edge);
   await p.waitForFunction(()=>window.brigade().mode==='defeat',null,{timeout:85000});await shot('defeat');await button('primary');
   assert.equal((await snap()).blue,8);assert.equal((await snap()).level,1);assert.equal(errors.length,0);

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 小游戏一键发布台 — 渐变归位 · 完整版</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#2f81f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); padding: 28px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card h3 { margin: 4px 0 2px; font-size: 16px; }
+  .tier { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: #79c0ff; word-break: break-all; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+  .badge-ok { background: #1f4d2e; color: #7ee787; }
+  .badge-pack { background: #1d3557; color: #79c0ff; }
+  .badge-handoff { background: #3b2d5c; color: #d2a8ff; }
+  .badge-ready { background: #1e3a3a; color: #56d4dd; }
+  .badge-warn { background: #4d3800; color: #f2cc60; }
+  .badge-err { background: #5a1e1e; color: #ffa198; }
+  .badge-muted { background: #21262d; color: var(--muted); }
+  .note { margin: 0; font-size: 13px; color: #c9d1d9; line-height: 1.5; }
+  .meta-line { font-size: 12px; color: var(--muted); }
+  .warns { margin: 0; padding-left: 18px; font-size: 12px; color: #f2cc60; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+  .btn { background: #21262d; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 11px; font-size: 12px; cursor: pointer; text-decoration: none; }
+  .btn:hover { border-color: #8b949e; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #238636; color: #fff; padding: 9px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AI 小游戏多平台一键发布台</h1>
+      <div class="sub">作品：<strong>渐变归位 · 完整版</strong> · 版本 1.0.0 · 类型 h5-web · 生成于 2026-12-30T13:15:01.894Z</div>
+    </div>
+    <div class="stats">
+      <div class="stat">总计：<strong>3</strong></div>
+      <div class="stat">已上传/提审：<strong>0</strong></div>
+      <div class="stat">标准包/交接包：<strong>1</strong></div>
+      <div class="stat">待配置/CLI：<strong>2</strong></div>
+    </div>
+  </header>
+  <div class="grid">
+      <div class="card status-warn">
+        <div class="card-head">
+          <div>
+            <span class="tier">Tier A</span>
+            <h3>TapTap Play</h3>
+            <code>taptap-play</code>
+          </div>
+          <span class="badge badge-warn">待补配置（含可用 ZIP）</span>
+        </div>
+        <p class="note">已打包标准 ZIP，但缺少 TapTap devId/appId（可运行 taptap-cli overview 查询后写入 publish.config.json）。</p>
+        <div class="meta-line"><span>产物包：</span><code>D:\UGit\GameDemo\渐变归位\src\dist-publish\taptap-play\渐变归位_完整版-taptap-play.zip</code></div>
+        <div class="meta-line"><span>SHA-256：</span><code>8674c28a2961c92f…</code> (661.0 KB)</div>
+        <ul class="warns"><li>未检测到默认封面图（cover.png / cover.jpg）且配置中未指定 cover。</li></ul>
+        <div class="actions">
+          <a class="btn primary" href="https://developer.taptap.cn/" target="_blank" rel="noopener">打开官方发布后台</a>
+          <button class="btn" data-copy="D:\UGit\GameDemo\渐变归位\src\dist-publish\taptap-play\渐变归位_完整版-taptap-play.zip">复制 ZIP 路径</button>
+          <button class="btn" data-copy="渐变归位 · 完整版">复制标题</button>
+          <button class="btn" data-copy="一款 AI 小游戏作品">复制简介</button>
+        </div>
+      </div>
+
+      <div class="card status-muted">
+        <div class="card-head">
+          <div>
+            <span class="tier">Tier A</span>
+            <h3>抖音兴趣卡</h3>
+            <code>douyin-interest-card</code>
+          </div>
+          <span class="badge badge-muted">工程类型不兼容</span>
+        </div>
+        <p class="note">当前工程类型为 &quot;h5-web&quot;，该平台需要：douyin-interest-card</p>
+        
+        
+        
+        <div class="actions">
+          <a class="btn primary" href="https://creator.douyin.com/creator-micro/ai-application/creator?_withType=true&amp;space=%22ai_ext_personal%22" target="_blank" rel="noopener">打开官方发布后台</a>
+          
+          <button class="btn" data-copy="渐变归位 · 完整版">复制标题</button>
+          <button class="btn" data-copy="一款 AI 小游戏作品">复制简介</button>
+        </div>
+      </div>
+
+      <div class="card status-pack">
+        <div class="card-head">
+          <div>
+            <span class="tier">Tier B</span>
+            <h3>小红书小工具</h3>
+            <code>xiaohongshu-widget</code>
+          </div>
+          <span class="badge badge-pack">已打标准包（待网页上传）</span>
+        </div>
+        <p class="note">已打包标准 ZIP（渐变归位_完整版-xiaohongshu-widget.zip），可通过 Agent 浏览器辅助或 Launchpad 上传至 https://creator.xiaohongshu.com/。</p>
+        <div class="meta-line"><span>产物包：</span><code>D:\UGit\GameDemo\渐变归位\src\dist-publish\xiaohongshu-widget\渐变归位_完整版-xiaohongshu-widget.zip</code></div>
+        <div class="meta-line"><span>SHA-256：</span><code>8674c28a2961c92f…</code> (661.0 KB)</div>
+        <ul class="warns"><li>未检测到默认封面图（cover.png / cover.jpg）且配置中未指定 cover。</li></ul>
+        <div class="actions">
+          <a class="btn primary" href="https://creator.xiaohongshu.com/" target="_blank" rel="noopener">打开官方发布后台</a>
+          <button class="btn" data-copy="D:\UGit\GameDemo\渐变归位\src\dist-publish\xiaohongshu-widget\渐变归位_完整版-xiaohongshu-widget.zip">复制 ZIP 路径</button>
+          <button class="btn" data-copy="渐变归位 · 完整版">复制标题</button>
+          <button class="btn" data-copy="一款 AI 小游戏作品">复制简介</button>
+        </div>
+      </div></div>
+</div>
+<div id="toast" class="toast">已复制到剪贴板</div>
+<script>
+const toast = document.getElementById('toast');
+let timer = null;
+document.querySelectorAll('[data-copy]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const val = btn.getAttribute('data-copy');
+    try {
+      await navigator.clipboard.writeText(val);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = val; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    toast.textContent = '已复制：' + (val.length > 36 ? val.slice(0, 36) + '…' : val);
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove('show'), 1800);
+  });
+});
+</script>
+</body>
+</html>

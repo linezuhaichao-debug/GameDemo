@@ -15,8 +15,9 @@
   <section id="select" aria-label="选择关卡">
     <div class="logo"><canvas id="wordmark" role="img" aria-label="像素战团"></canvas><div class="subtitle"><i></i>PIXEL BRIGADE<i></i></div></div>
     <div id="selector" class="plate">
-      <div class="selectline"><b>选择战场</b><i></i><span id="difficulty"></span></div>
+      <nav id="chapters" aria-label="战役章节"></nav>
       <nav id="levels" aria-label="关卡"></nav>
+      <div class="selectline" aria-live="polite"><b id="brief"></b><i></i><span id="difficulty"></span></div>
       <button id="launch" class="action"><i class="chevrons"></i>开始行动<i class="chevrons"></i></button>
     </div>
   </section>
@@ -32,6 +33,7 @@
       <div class="orders">
         <button id="follow" class="square plate" aria-label="回到部队"><span data-art="scope"></span></button>
         <button id="reinforce" class="action"><span data-art="troop"></span><span class="reinforce-copy">呼叫增援<small id="manifest"></small></span><span class="price"><span data-art="box"></span><b id="price"></b></span></button>
+        <button id="repair" class="square plate" aria-label="全队抢修，消耗30补给">抢修<small><span data-art="box"></span><b id="repairCost">30</b></small></button>
       </div>
     </footer>
   </section>

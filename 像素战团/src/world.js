@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {landscape,seeded} from './ground.js';
+import {landscape,seeded,biome,onBridge} from './ground.js';
 import {buildProps,train,headquarters} from './structures.js';
 
 const tau=Math.PI*2;
@@ -31,12 +31,14 @@ class Batch {
   }
 }
 
-function grove(box,tree,r){
+function grove(box,tree,r,season){
   const {x,z,h,t}=tree;
   const pitch=h*.167;
   const b=(i,j,k,w,a,d,col)=>box(x+i*pitch,j*pitch,z+k*pitch,w*pitch,a*pitch,d*pitch,col);
-  const pine=t==='fir', sakura=t==='pink';
-  const colors=sakura?['#963958','#cb547b','#ee7595','#ff98b1','#ffb7c2','#ffded0']:
+  const pine=season==='snow'||season==='fir'||t==='fir', sakura=t==='pink'||season==='pink'&&t==='oak';
+  const colors=season==='snow'?['#254359','#36617c','#59869a','#97c0d1','#cce4ee','#f2ffff']:
+    season==='dry'?['#592f2d','#86412c','#af5427','#d07830','#ec9a39','#ffcc5c']:
+    sakura&&!pine?['#963958','#cb547b','#ee7595','#ff98b1','#ffb7c2','#ffded0']:
     pine?['#0c3937','#14573c','#186644','#368546','#549d4b','#8bb758']:
     ['#103831','#17543d','#217441','#409648','#69ac4b','#a0c961'];
   b(0,0,0,1.64,6.3,1.65,'#694433');b(.6,1,0,.63,4,1.45,'#482e2d');
@@ -89,8 +91,19 @@ function crossing(box){
   train(box);
 }
 
-function bridges(box,r){
-  for(const x of [-5,5]){
+function bridges(box,r,level){
+  if(level.brokenBridge){
+    for(const s of [-1,1]){
+      // The road ends in two broken spans and striped barriers, not an invisible wall.
+      for(let i=-4;i<=4;i++){
+        const d=.6+r()*.95;
+        box(5+i*.43,.015,s*(4-d/2),.43,.08,d,'#73777c');
+        box(5+i*.43,.26,s*3.82,.43,.35,.2,i%2?'#ffb336':'#252a38');
+      }
+      for(const x of [3.25,6.75])box(x,0,s*3.82,.21,.85,.22,'#bb4735');
+    }
+  }
+  for(const x of level.brokenBridge?[-5]:[-5,5]){
     for(const side of [-1,1]){
       const p=x+side*1.995;
       box(p,.01,0,.27,.23,7.99,'#bac2bc'); box(p,.43,0,.16,.12,7.89,'#658394');
@@ -106,7 +119,7 @@ function bridges(box,r){
   }
   for(let i=0;i<192;i++){
     const x=r()*41-20.5;
-    if(Math.abs(Math.abs(x)-5)<2.23)continue;
+    if(onBridge(level,x,2.23))continue;
     const s=i%2?1:-1,z=s*(3.66+r()*.48-.095*Math.sin(x*2));
     const rad=.08+r()*.24;
     box(x,0,z,rad*1.4,rad*.72,rad,['#786e5e','#938772','#aba38b','#d4cdad'][i%4]);
@@ -116,13 +129,16 @@ function bridges(box,r){
 
 function street(box,level,r){
   const far=level.depth/2;
+  const [,,,bright,shade]=biome(level);
+  const grass=level.terrain?[shade,shade,bright]:['#4d862f','#387132','#659c39'];
   for(const s of [-1,1])for(let j=0;j<2;j++){
     const x=level.base.x+3.35*s,z=level.base.z+1.66-j*3.44;
     box(x,0,z,.26,1.3,.26,'#41485a');box(x,1.3,z,.32,.27,.33,'#ff422f');
     for(let i=0;i<4;i++)box(x,.35+i*.19,z,.27,.087,.27,'#ffbe54');
   }
-  for(const [x,z] of level.id===0?[[-3.18,15.6],[3.34,12],[-3.17,1.1],[3.18,-4.76],[-3, -9.56],[3.46,16.6]]:
-    level.id===1?[[-3.11,17.4],[3.12,11.47],[-2.79,-12.42],[3.3,-14.4]]:[[-3.11,20.62],[3.1,11.3],[-3.3,-15.55],[3.49,-8.66]]){
+  const lamps=level.lamps??(level.id===0?[[-3.18,15.6],[3.34,12],[-3.17,1.1],[3.18,-4.76],[-3, -9.56],[3.46,16.6]]:
+    level.id===1?[[-3.11,17.4],[3.12,11.47],[-2.79,-12.42],[3.3,-14.4]]:[[-3.11,20.62],[3.1,11.3],[-3.3,-15.55],[3.49,-8.66]]);
+  for(const [x,z] of lamps){
     const s=Math.sign(x);
     box(x,0,z,.18,.3,.19,'#313d4a');box(x,.27,z,.08,2.13,.085,'#586674');
     box(x-s*.36,2.4,z,.82,.08,.095,'#2d4959');box(x-s*.76,2.35,z,.4,.16,.21,'#7b8a92');
@@ -135,18 +151,18 @@ function street(box,level,r){
   }
   for(let i=0;i<800;i++){
     const x=(r()-.5)*(level.width+12),z=(r()-.5)*(level.depth+18);
-    if(Math.abs(x)<2.94 || (level.id===0&&Math.abs(z-6.7)<1.4)||(level.id===1&&Math.abs(z)<4.05))continue;
+    if(Math.abs(x)<2.94 || (level.id===0&&Math.abs(z-6.7)<1.4)||(level.mapStyle==='river'&&Math.abs(z)<4.05))continue;
     if(level.roads.some(([a,b,w,d])=>Math.abs(a-x)<w/2+.16&&Math.abs(b-z)<d/2+.15))continue;
     const flower=r()<.16,rock=!flower&&r()<.26;
     for(let j=0;j<(flower?7:4);j++){
       const h=.07+r()*(rock?.19:flower?.38:.32);
-      const col=rock?['#757871','#afa797','#a9ac97']:flower?['#ea9832','#ffd94c','#f9b732']:['#4d862f','#387132','#659c39'];
+      const col=rock?['#757871','#afa797','#a9ac97']:flower?['#ea9832','#ffd94c','#f9b732']:grass;
       box(x+r()*.48-.24,0,z+r()*.46-.23,h*.94,h,h*.88,col[j%3]);
     }
   }
   // Boundary stakes signal the playable ground while scenery extends off map.
   for(const s of [-1,1])for(let z=-far;z<far;z+=1.87){
-    if(level.id===1&&Math.abs(z)<4.1)continue;
+    if(level.mapStyle==='river'&&Math.abs(z)<4.1)continue;
     box(s*(level.width/2-.09),0,z,.13,.44,.14,'#4a5254');box(s*(level.width/2-.09),.44,z,.14,.15,.15,'#ffdb76');
   }
 }
@@ -167,22 +183,27 @@ export class VoxelWorld {
       clusters.get(key).add(x,y,z,w,h,d,c,angle);
       if(y+h>.12)ground.project(x,z,w,d,y+h);
     }
-    for(const tree of level.trees)grove(box,tree,r);
+    const season=biome(level)[5];
+    for(const tree of level.trees)grove(box,tree,r,season);
     street(box,level,r);
     if(level.id===0)crossing(box);
-    if(level.id===1)bridges(box,r);
+    if(level.mapStyle==='river')bridges(box,r,level);
     buildProps(box,level);
     this.flags=level.capture.map(({x,z})=>{
       box(x,0,z,.51,.24,.5,'#334252');box(x,.22,z,.089,1.94,.089,'#ecead4');box(x,2.13,z,.15,.16,.15,'#ffd469');
       for(let i=0;i<4;i++)box(x+(i%2?1:-1)*1.26,.01,z+(i<2?1:-1)*1.24,.25,.21,.25,'#ffc14d');
       const f=streamer();f.position.set(x,0,z);root.add(f);return f;
     });
-    const base=new Batch();headquarters(base.add.bind(base));
+    const base=new Batch();
+    if(level.mission==='capture'||level.mission==='defend'){
+      buildProps(base.add.bind(base),{props:[['warehouse',0,0,4.7,3.55]]});
+    }else headquarters(base.add.bind(base));
     this.hq=base.mesh();this.hq.position.set(level.base.x,0,level.base.z);root.add(this.hq);
     ground.project(level.base.x,level.base.z,4.56,3.41,2.3);
     root.add(ground.finish());
     for(const chunk of clusters.values())root.add(chunk.mesh());
-    if(level.id===1){
+    if(level.mapStyle==='river'){
+      this.river=level;
       this.eddies=[];this.water=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial(),168);
       this.water.frustumCulled=false;root.add(this.water);this.mm=new T.Object3D();
       for(let j=0;j<168;j++){
@@ -206,7 +227,7 @@ export class VoxelWorld {
     const m=this.mm;m.rotation.x=-Math.PI/2;
     for(let i=0;i<this.eddies.length;i++){
       const [x0,z,l,v]=this.eddies[i];const x=((x0+18+time*v*.34)%36)-18;
-      m.position.set(x,Math.abs(Math.abs(x)-5)<2.1?-.1:.006,z);
+      m.position.set(x,onBridge(this.river,x,2.1)?-.1:.006,z);
       m.scale.set(l*(.6+.4*Math.sin(i+time*2.4)),.048,1);m.updateMatrix();this.water.setMatrixAt(i,m.matrix);
     }
     this.water.instanceMatrix.needsUpdate=true;

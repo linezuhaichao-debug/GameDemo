@@ -4,7 +4,7 @@ import { LEVELS } from '../src/config.js';
 import {
   aliveUnits, baseTarget, callReinforcements, createGame, simulationSnapshot,
   findPath, getCommandTarget, inRoad, isBlocked, issueOrder,
-  makeSeededRng, reinforcementInfo, startGame, updateGame
+  makeSeededRng, reinforcementInfo, startGame, updateGame, repairSquad, canAttackBase
 } from '../src/simulation.js';
 
 const FIXTURE = {
@@ -201,7 +201,7 @@ test('taking 0.2 seconds as six frames matches six one-frame 30 Hz updates', () 
   }
 });
 
-test('all three current maps can issue a traversable lane command and reveal walkable sectors', () => {
+test('all maps can issue a traversable lane command and reveal walkable sectors', () => {
   for (const level of LEVELS) {
     const game = startGame(createGame(level));
     assert.ok(level.width >= 20 && level.depth >= 40);
@@ -283,7 +283,7 @@ test('an encounter suspends marching, then the original destination is reached',
 });
 
 test('without reinforcements, a frontal charge can lose naturally; no free revival', () => {
-  for (const level of LEVELS.slice(1)) {
+  for (const level of LEVELS.slice(1, 3)) {
     const game = startGame(createGame(level));
     command(game, level.base.x, level.base.z, 'enemy-base');
     sim(game, 130);
@@ -334,16 +334,16 @@ function replay(level) {
   return { final: simulationSnapshot(game), events, firstShot, firstOffer, times, seconds: game.elapsed };
 }
 
-test('restarting and replaying every mission gives identical damage, rewards and victory', () => {
-  for (const level of LEVELS) {
+test('replaying the original assault missions gives identical damage, rewards and victory', () => {
+  for (const level of LEVELS.slice(0, 3)) {
     const a = replay(level), b = replay(level);
     assert.deepEqual(a, b);
     console.log(`[objectives] ${level.title}: shot ${a.firstShot.toFixed(1)} s, first offer ${a.firstOffer.toFixed(1)} s, orders ${a.times.join(' / ')} s, victory ${a.seconds.toFixed(1)} s, reinforcements ${a.final.reinforcements}, survivors ${a.final.blue}`);
   }
 });
 
-test('all three missions support a direct-attack order with reinforcements', () => {
-  for (const level of LEVELS) {
+test('all three assault missions support a direct-attack order with reinforcements', () => {
+  for (const level of LEVELS.slice(0, 3)) {
     const game = startGame(createGame(level));
     const result = issueOrder(game, level.base.x, level.base.z, 'enemy-base');
     assert.equal(result.ok, true, `${level.title} HQ click should be reachable`);
@@ -359,6 +359,74 @@ test('all three missions support a direct-attack order with reinforcements', () 
     assert.ok(game.reinforcements > 0, `${level.title} 至少应完成一波增援`);
     console.log(`[cadence] ${level.title}: clear ${game.elapsed.toFixed(1)} s, first reinforcement ${firstAffordableAt.toFixed(1)} s, waves ${game.reinforcements}, captures ${game.captures.filter(c => c.captured).length}`);
   }
+});
+
+test('repair never revives casualties, overspends, or advances cooldown during pause', () => {
+  const g = startGame(createGame({ ...FIXTURE, enemies: [] }));
+  assert.equal(repairSquad(g).reason, 'full');
+  const [tank, scout, rifle] = g.units;
+  tank.hp = 1; scout.hp--; rifle.hp = 0;
+  assert.ok(repairSquad(g).ok);
+  assert.equal(tank.hp, 1 + Math.ceil(tank.maxHp * .35));
+  assert.equal(scout.hp, scout.maxHp);
+  assert.equal(rifle.hp, 0);
+  g.paused = true; sim(g, 16); g.paused = false;
+  assert.equal(repairSquad(g).reason, 'cooldown');
+  assert.equal(g.supply, 50);
+  sim(g, 15); assert.ok(repairSquad(g).ok);
+  sim(g, 15); assert.equal(repairSquad(g).reason, 'supply');
+  assert.equal(g.supply, 20);
+});
+
+test('a shielded HQ takes no automatic damage and cannot be targeted', () => {
+  for (const mission of ['siege', 'capture', 'defend']) {
+    const g = startGame(createGame({ ...FIXTURE, enemies: [], mission, players: [['guardian', 0, -3]] }));
+    assert.equal(issueOrder(g, 0, -6).reason, 'locked');
+    command(g, .3, -3, false); sim(g, 5);
+    assert.equal(g.baseHp, g.baseMaxHp);
+    assert.equal(g.gameOver, false);
+  }
+});
+
+test('enemy occupation loses the flag after five uninterrupted seconds even with survivors', () => {
+  const g = startGame(createGame({ ...FIXTURE, mission: 'defend', players: [['rifle', 0, 7]],
+    enemies: [['rifle', 0, -3]], capture: [{ x: 0, z: -3, radius: 2, value: 10 }],
+    waves: [{ delay: 20, enemies: [['scout', 2, -3]] }] }));
+  g.captures[0].captured = true;
+  sim(g, 4); assert.ok(!g.gameOver);
+  g.paused = true; sim(g, 6); g.paused = false;
+  assert.ok(!g.gameOver);
+  sim(g, 1); assert.equal(g.outcome, 'defeat'); assert.ok(g.flagLost);
+  assert.equal(aliveUnits(g, 'blue').length, 1);
+});
+
+// Only player commands: follow the yellow flags, reinforce, then focus the unlocked HQ.
+function playMission(level) {
+  const g = startGame(createGame(level));
+  let target = null;
+  assert.equal(issueOrder(g, level.base.x, level.base.z, 'enemy-base').reason, 'locked');
+  for (let i = 0; i < 1800 && !g.gameOver; i++) {
+    const goal = g.captures.find(c => !c.captured) ?? (canAttackBase(g) ? level.base : null);
+    if (goal && goal !== target) {
+      command(g, goal.x, goal.z, goal === level.base ? 'enemy-base' : false);
+      target = goal;
+    }
+    if (g.supply >= reinforcementInfo(g).cost) callReinforcements(g);
+    updateGame(g, .1);
+    if (!canAttackBase(g)) assert.equal(g.baseHp, g.baseMaxHp);
+    if (i % 10 === 0) assert.ok(g.units.every(u => !isBlocked(u.x, u.z, level)), level.title);
+  }
+  const waves = g.events.filter(e => e.kind === 'wave');
+  console.log(`[mission] ${level.title}: ${g.outcome} ${g.elapsed.toFixed(1)}s, blue ${aliveUnits(g,'blue').length}, red ${aliveUnits(g,'red').length}, waves ${waves.length}, flags ${g.captures.filter(c=>c.captured).length}`);
+  assert.equal(g.outcome, 'victory', level.title);
+  assert.ok(g.captures.every(c => c.captured));
+  assert.equal(g.baseDestroyed, level.mission === 'siege');
+  assert.equal(waves.length, level.waves?.length ?? 0);
+  assert.ok(g.units.every(u => !u.raider || !u.hp));
+  return simulationSnapshot(g);
+}
+for (const level of LEVELS.slice(3)) test(`replay ${level.title}`, () => {
+  assert.deepEqual(playMission(level), playMission(level));
 });
 
 test('per-level setup finishes within mobile simulation budget', () => {

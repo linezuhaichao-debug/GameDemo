@@ -24,10 +24,11 @@ function prepare(level) {
   }
   for(const item of level.groves) tree(...item);
   const inside = (x,z,rect,pad)=>Math.abs(x-rect[0])<rect[2]/2+pad && Math.abs(z-rect[1])<rect[3]/2+pad;
-  const sites=[...players,...enemies,...capture.map(p=>['flag',p.x,p.z])];
+  const sites=[...players,...enemies,...capture.map(p=>['flag',p.x,p.z]),
+    ...(level.waves ?? []).flatMap(w=>w.enemies)];
   for(let i=0;i<560;i++){
     const x=(rand()-.5)*(level.width+18), z=(rand()-.5)*(depth+23), h=.62+rand()*.63;
-    if(Math.abs(x)<3.15 || (level.id===0&&Math.abs(z-6.7)<1.55) || (level.id===1&&Math.abs(z)<4.1))continue;
+    if(Math.abs(x)<3.15 || (level.id===0&&Math.abs(z-6.7)<1.55) || (level.mapStyle==='river'&&Math.abs(z)<4.1))continue;
     if(blocks.some(b=>inside(x,z,b,.94*h)) || roads.some(r=>inside(x,z,r,.84)) || sites.some(s=>Math.hypot(s[1]-x,s[2]-z)<2.05))continue;
     if(level.trees.some(t=>Math.hypot(t.x-x,t.z-z)<1.2*h))continue;
     tree(x,z,rand()<.075?'pink':rand()<.5?'fir':'oak',h);
@@ -77,3 +78,113 @@ export const LEVELS = [prepare({
     ['warehouse',-6.7,-12.1,4.9,3.4],['tower',-5.17,-20.3,1.8,1.8],['tower',5.17,-20.3,1.8,1.8],['container',6.5,-25.1,3.2,1.54],['container',-6.6,-24.25,3.39,1.55]],
   groves:[[-4.82,17.83,'oak',1.27],[-4.52,15.3,'pink',.93],[4.49,15.2,'fir',1.03],[6.45,14.5,'fir',1.28],[-9.74,2.1,'pink',1.25],[-3.97,-15.42,'fir',1.2]]
 })];
+
+// Each formation is a line abreast. Keep reserve entry lanes clear of generated trees.
+function line(x,z,types,vertical=false){
+  const units={R:'rifle',S:'scout',G:'guardian'};
+  return [...types].map((type,i)=>{
+    const d=(i-(types.length-1)/2)*2;
+    return [units[type],vertical?x:x+d,vertical?z+d:z];
+  });
+}
+const wave=(delay,direction,...groups)=>({delay,direction,enemies:groups.flat()});
+function mission(title,mission,mapStyle,start,depth,terrain,fields){
+  const id=LEVELS.length;
+  const operation={capture:'占领所有黄旗据点',defend:`占旗后击退 ${fields.waves?.length} 波反击`,siege:'占齐黄旗后摧毁总部'}[mission];
+  const blocks=mapStyle!=='river'?[]:fields.brokenBridge
+    ? [[-11,0,8.34,7.1],[6,0,18.34,7.1]]
+    : [[-11,0,8.34,7.1],[0,0,6.34,7.1],[11,0,8.34,7.1]];
+  LEVELS.push(prepare({id,number:String(id+1).padStart(2,'0'),title,mission,operation,mapStyle,terrain,
+    width:28,depth,start:{x:0,z:start},players:squad(start),base:{x:0,z:4-depth/2},baseHp:2500,
+    startingSupply:20,blocks,groves:[],...fields}));
+}
+
+// Chapter 2: take the intersections, cross a bottleneck, then sweep both yards.
+mission('樱花街区','capture','town',15,50,'spring',{
+  capture:[cp(-6,5,35),cp(6,-4,40),cp(-3,-14,30)],
+  roads:[[0,20,5,30],[0,5,16,4],[-6,.5,4,9],[6,.5,4,9],[0,-4,24,4],[-3,-16,5,24],[1,-14,12,4]],
+  enemies:[...line(-5,4,'RSR'),...line(4,3,'SRR'),...line(6,-5,'RGS'),...line(-3,-9,'SR'),...line(-3,-15,'SGR')],
+  props:[['cafe',-6,11,3.5,3],['house',6,11,3.3,3],['station',0,0,4.6,2.6],['waterTower',10,1,1.6,1.6],
+    ['house',-9,-10,3.4,3],['cafe',3,-10,3.5,3],['house',9,-14,3.5,3],['warehouse',7,-20,4.8,3.4]],
+  groves:[[-4.6,14,'pink',1.25],[-5.5,16,'pink',1],[4.7,14,'pink',1.1],[5.5,16,'pink',1.2],[-10,6,'pink',1.2],[10,-5,'pink',1.25],[0,-8,'pink',1.1]],
+  crossings:[[0,5],[-3,-4]],lamps:[[-3,12],[3,16],[-6,-9],[0,-12]]
+});
+mission('断桥沙洲','capture','river',16,54,'sand',{
+  brokenBridge:true,startingSupply:30,capture:[cp(5,9,45),cp(-5,-8,40),cp(6,-17,45)],
+  roads:[[0,21,5,24],[0,9,14,4],[-5,0,4.2,19],[5,6.5,4.2,5],[5,-6.5,4.2,5],[0,-9,16,4],[6,-16,4,14],[0,-17,16,4]],
+  enemies:[...line(5,8,'RGR'),...line(-5,6,'RSSR'),...line(-5,-6,'RGR'),...line(4,-10,'RSR'),...line(5,-17,'SGGR')],
+  props:[['waterTower',-4.8,14,1.6,1.6],['container',6,14,3.3,1.5],['tower',0,5.5,1.8,1.8],['station',-10,10,4,2.5],
+    ['tower',0,-5.6,1.9,1.9],['bunker',0,-13,5,3.5],['warehouse',-8,-14,4.8,3.4],['container',10,-13,3,1.5]],
+  crossings:[[-5,9],[6,-9]],lamps:[[-3,19],[3,12],[-8,-7],[9,-18]]
+});
+mission('暮色货场','capture','outpost',19,60,'autumn',{
+  capture:[cp(-7,8,35),cp(7,8,35),cp(7,-9,40),cp(-7,-16,40)],
+  roads:[[0,20,5,24],[0,8,18,4],[-7,-4,4,24],[7,-1,4,18],[0,-1,18,4],[0,-9,18,4],[0,-16,18,4],[0,-23,5,14]],
+  enemies:[...line(0,10,'RSR'),...line(-7,6,'RGR'),...line(7,6,'SSR'),...line(0,-1,'SGS'),
+    ...line(7,-9,'RGSR'),...line(-7,-8,'SGR'),...line(-7,-17,'RGGS')],
+  props:[['warehouse',-7,15,5,3.5],['waterTower',5,16,1.7,1.7],['container',7,14,3.4,1.5],['warehouse',0,3.5,5,3.5],
+    ['container',-2,-5,3.4,1.6],['container',2,-5,3.4,1.6],['tower',11,1,2,2],['tower',-11,-3,2,2],
+    ['warehouse',0,-12.5,5,2.8],['crate',-11,-13,1.4,1.4],['warehouse',7,-21,5,3.6],['container',-7,-22,3.3,1.6]],
+  crossings:[[0,8],[0,-16]],lamps:[[-3,17],[3,13],[-4,-8],[4,-2]]
+});
+
+// Chapter 3: graduated counterattacks from different compass points.
+mission('松林哨站','defend','outpost',12,44,'pine',{
+  capture:[cp(0,0,55)],roads:[[0,0,5.2,54],[0,0,34,5]],
+  enemies:[...line(0,3,'RSR'),...line(0,-2,'SGR')],
+  waves:[wave(4,'北侧',line(0,-12,'RSSR')),wave(4,'西侧',line(-12,0,'RSGSR',true)),
+    wave(5,'东北两侧',line(0,-13,'SGGS'),line(12,0,'RSR',true))],
+  props:[['tower',-5,7,2,2],['container',6,8,3.4,1.5],['warehouse',-8,-7,5,3.4],['tower',5,-6,2,2],['waterTower',10,10,1.6,1.6]],
+  groves:[[-4.4,12,'fir',1.3],[4.7,11,'fir',1.28],[5.4,13,'fir',1.2],[-5,4.5,'fir',1.3],[4,4,'fir',1.15]],
+  crossings:[[0,0]],lamps:[[-3,9],[3,14],[3,-10]]
+});
+mission('滨河防线','defend','river',17,50,'marsh',{
+  capture:[cp(0,6.5,70)],roads:[[0,19,5,25],[0,6.5,32,4.5],[-5,0,4.2,14],[5,0,4.2,14],[0,-7,16,4],[0,-16,5,18]],
+  enemies:[...line(0,8,'RSR'),...line(0,5,'RGS')],
+  waves:[wave(3,'西桥',line(-5,-6,'SGS'),line(-5,-8,'RR')),wave(4,'东侧',line(12,9,'RSGSR',true)),
+    wave(4,'双桥',line(-5,-6,'SGS'),line(5,-6,'SGS')),wave(5,'两翼',line(-12,8,'SGGS',true),line(12,8,'RGSR',true))],
+  props:[['station',-7,13,4.5,2.5],['cafe',6,13,3.5,3],['tower',-10,-6,2,2],['warehouse',6,-13,5,3.4],['house',-7,-15,3.4,3]],
+  crossings:[[0,6.5],[0,-7]],lamps:[[-3,10],[3,16],[-3,-11]]
+});
+mission('雪原枢纽','defend','outpost',13,46,'snow',{
+  capture:[cp(0,0,85)],roads:[[0,0,6,56],[0,0,34,6],[-9,0,4,20],[9,0,4,20],[0,-10,22,4],[0,10,22,4]],
+  enemies:[...line(0,4,'RSR'),...line(0,-1,'SGS')],
+  waves:[wave(3,'南侧',line(0,12,'RSGSR')),wave(3,'北侧',line(0,-12,'SGS'),line(0,-14,'RRR')),
+    wave(4,'东西两侧',line(-12,0,'SGS',true),line(12,0,'SGS',true)),
+    wave(4,'南北两侧',line(0,-12,'SGGS'),line(0,12,'RGSR')),
+    wave(5,'四面合围',line(0,-13,'SGG'),line(0,13,'SGS'),line(-12,0,'RS',true),line(12,0,'SG',true))],
+  props:[['tower',-5,5,2,2],['tower',5,-5,2,2],['crate',5,5,1.4,1.4],['crate',-5,-5,1.4,1.4],
+    ['container',-8,14,3.4,1.6],['warehouse',8,15,4.8,3.3],['warehouse',-8,-15,4.8,3.3],['waterTower',8,-14,1.6,1.6]],
+  crossings:[[0,-10],[0,10]],lamps:[[-6,8],[6,-8]]
+});
+
+// Chapter 4: disable the shield before assaulting the stronghold.
+mission('赤岩隘口','siege','outpost',18,60,'canyon',{
+  startingSupply:30,baseHp:2800,capture:[cp(-7,5,40),cp(7,-7,40)],
+  roads:[[0,20,5,22],[0,9,18,4],[-7,3,4,12],[0,-3,18,4],[7,-9,4,12],[0,-15,18,4],[0,-24,5,18]],
+  enemies:[...line(0,10,'SGR'),...line(-7,4,'RGSR'),...line(0,-3,'SGS'),...line(7,-8,'RGGS'),
+    ...line(1,-15,'SGSR'),...line(0,-20,'SGGGS')],
+  props:[['tower',-5,14,2,2],['container',6,15,3.3,1.5],['bunker',0,3,6,6],['warehouse',8,3,5,3.5],['tower',-11,0,2,2],
+    ['bunker',0,-9,6,6],['tower',-7,-9,2,2],['container',-6,-11,3.3,1.5],['tower',-6,-21,2,2],['tower',6,-21,2,2]],
+  crossings:[[0,9],[0,-15]],lamps:[[-3,16],[3,12],[-4,-5],[4,-12]]
+});
+mission('寒川突袭','siege','river',20,64,'snow',{
+  startingSupply:30,baseHp:3100,capture:[cp(5,10,30),cp(-5,-9,30),cp(6,-17,30)],
+  roads:[[0,22,5,24],[0,10,16,4],[-5,0,4.2,20],[5,0,4.2,20],[0,-9,16,4],[6,-13,4,8],[-5,-13,4,8],[0,-17,16,4],[0,-26,5,18]],
+  enemies:[...line(0,12,'SGS'),...line(5,7,'RGR'),...line(-5,6,'SSR'),...line(-5,-7,'SGGS'),...line(5,-6,'SGS'),
+    ...line(-5,-16,'RGS'),...line(6,-16,'SGGS'),...line(0,-22,'SGGGS')],
+  props:[['warehouse',-7,17,5,3.5],['tower',5,16,2,2],['waterTower',0,5.5,1.6,1.6],['tower',0,-5.5,2,2],
+    ['bunker',0,-13,4.5,3.5],['tower',10,-11,2,2],['tower',-10,-11,2,2],['warehouse',-8,-24,5,3.5],['container',7,-24,3.4,1.5]],
+  crossings:[[0,10],[0,-17]],lamps:[[-3,15],[3,18],[-3,-20],[3,-25]]
+});
+mission('钢铁王座','siege','outpost',23,74,'steel',{
+  startingSupply:35,baseHp:3600,capture:[cp(-7,10,25),cp(7,4,25),cp(-7,-10,25),cp(7,-18,25)],
+  roads:[[0,23,5,20],[0,13,18,4],[-7,-5,4,36],[7,-5,4,36],[0,0,18,4],[0,-12,18,4],[0,-23,18,4],[0,-32,5,18]],
+  enemies:[...line(0,15,'SGSR'),...line(-7,9,'SGS'),...line(7,7,'RGGS'),...line(0,0,'SGGS'),
+    ...line(-7,-8,'SGGS'),...line(7,-7,'SGS'),...line(0,-12,'GGG'),...line(7,-18,'SGGS'),
+    ...line(-7,-20,'RGGS'),...line(0,-24,'SGGGS'),...line(0,-29,'SGGGS')],
+  props:[['tower',-5,19,2,2],['tower',5,19,2,2],['warehouse',-9,23,5,3.5],['container',8,22,3.3,1.5],
+    ['bunker',0,6,6,6],['bunker',0,-6,6,6],['bunker',0,-18,6,5],['tower',11,0,2,2],['tower',-11,0,2,2],
+    ['tower',11,-13,2,2],['tower',-11,-13,2,2],['bunker',-8,-28,5,5],['bunker',8,-28,5,5]],
+  crossings:[[0,13],[0,-23]],lamps:[[-3,21],[3,17],[-4,-15],[4,-10]]
+});

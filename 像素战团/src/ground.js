@@ -7,9 +7,24 @@ const size = 20;
 const ramp = n => Math.max(0,Math.min(1,n));
 const mod=(n,d)=>n-d*Math.floor(n/d);
 
+// Ground RGB, sunlit grass, shaded grass, and canopy palette.
+const biomes={
+  spring:[91,149,75,'#bade75','#6aab46','pink'],
+  sand:[190,160,103,'#ffe192','#b59459','dry'],
+  autumn:[148,104,65,'#f4bd60','#aa6a41','dry'],
+  pine:[59,112,90,'#92c79d','#41896b','fir'],
+  marsh:[57,133,99,'#a7de86','#428c61','oak'],
+  snow:[190,211,222,'#f5ffff','#a1bbce','snow'],
+  canyon:[166,95,66,'#ebac6b','#b87542','dry'],
+  steel:[97,117,133,'#9fb7c3','#677e91','fir']
+};
+export const biome=level=>biomes[level.terrain] ?? [level.id===2?89:78,131,64,'#99c553','#649339',null];
+export const onBridge=(level,x,halfWidth)=>Math.abs(x+5)<halfWidth||(!level.brokenBridge&&Math.abs(x-5)<halfWidth);
+
 // Bake all ground detail and the directional shadows into a single pixel atlas.
 // This layer is generated once per battlefield, not once per frame.
 export function landscape(level){
+  const [red,green,blue,bright,shade]=biome(level),river=level.mapStyle==='river';
   const W=level.width+26,D=level.depth+42,w=W*size,h=D*size;
   const surface=document.createElement('canvas');surface.width=w;surface.height=h;
   const c=surface.getContext('2d',{alpha:false});
@@ -40,7 +55,7 @@ export function landscape(level){
     for(let i=0;i<w;i++){
       const x=(i-w/2)/size,k=j*w+i,o=k*4;
       const n=rng()-.5, fleck=sample(i>>1,j>>1),patch=sample(i>>3,j>>3),t=sample(i>>5,j>>5);
-      const cross=level.id===1 && Math.abs(z)<4.04 && Math.abs(Math.abs(x)-5)>2.08;
+      const cross=river && Math.abs(z)<4.04 && !onBridge(level,x,2.08);
       let r,g,b;
       if(cross){
         const l=Math.abs(z)+.13*Math.sin(x*2)+.08*patch+.06*fleck;
@@ -61,7 +76,7 @@ export function landscape(level){
         const bank=Math.sin(x*1.43+z*.64)*.36+Math.sin(z*1.2-x*.41)*.36+Math.sin(x*.45-z*.55)*.52+t*.45;
         const lum=n*26+fleck*15+patch*10+14*bank;
         const tan=ramp(bank-.41)*18;
-        r=78+lum+tan+(level.id===2?11:0);g=131+lum*1.14;b=64+lum*.42-tan*.24;
+        r=red+lum+tan;g=green+lum*1.14;b=blue+lum*.42-tan*.24;
       }
       p[o]=r;p[o+1]=g;p[o+2]=b;p[o+3]=255;
     }
@@ -73,10 +88,10 @@ export function landscape(level){
     if(road[k]){
       if(n%6)continue;
       c.fillStyle=n%4?'#1a213544':'#ffeedb38';c.fillRect(x,z,1+rng()*1.6,1+rng()*5);
-    }else if(level.id!==1||Math.abs(z)>82){
+    }else if(!river||Math.abs(z)>82){
       const gold=n%15===1;
       c.fillStyle='#15293248';c.fillRect(x-1,z,3,2);
-      c.fillStyle=gold?'#ffcf60':n%3?'#99c553':'#649339';c.fillRect(x,z-2,1,3);c.fillRect(x+1,z-1,1,2);
+      c.fillStyle=gold?'#ffcf60':n%3?bright:shade;c.fillRect(x,z-2,1,3);c.fillRect(x+1,z-1,1,2);
       if(n%5===0){c.fillStyle=n%3?'#d5e889':'#fff8c2';c.fillRect(x-1,z-1,1,1);}
     }
   }
@@ -86,7 +101,8 @@ export function landscape(level){
     rect(x,z,a+.59,b+.64,'#625c50');rect(x,z,a+.45,b+.52,'#b8ad8c');
     for(let q=0;q<a*b*4;q++)rect(x+(rng()-.5)*(a+.46),z+(rng()-.5)*(b+.5),.15+rng()*.23,.08,rng()>.5?'#ddd4b2':'#a1987c');
   }
-  for(const [x,z] of level.id===0?[[0,-2.4]]:level.id===1?[[-5,-8.9],[5,8.7]]:[[0,5.41],[0,-5.68]]){
+  const crossings=level.crossings??(level.id===0?[[0,-2.4]]:river?[[-5,-8.9],[5,8.7]]:[[0,5.41],[0,-5.68]]);
+  for(const [x,z] of crossings){
     for(const side of [-1,1])for(let i=-4;i<=4;i++)rect(x+i*.43,z+side*2.54,.22,.7,'#e9e5cba8');
   }
   if(!level.id){

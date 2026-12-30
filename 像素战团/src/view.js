@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {UNIT_TYPES} from './config.js';
+import {canAttackBase,LOSS_SECONDS} from './simulation.js';
 
 const TAU = 2 * Math.PI;
 const clamp = T.MathUtils.clamp;
@@ -39,15 +40,16 @@ export class View {
     this.a=Math.cos(yaw);this.b=Math.sin(yaw);
     const pitch=preview?.715:.817;
     this.s=Math.sin(pitch);this.c=Math.cos(pitch);
-    const width=preview?(L.id===1?13.65:10.75):L.id===1?15.55:13.55;
+    const river=L.mapStyle==='river';
+    const width=preview?(river?13.65:10.75):river?15.55:13.55;
     this.pp=Math.min(this.w/width,this.h/(preview?18.9:22.65));
     const cam=this.camera;
     cam.left=-this.w/(2*this.pp);cam.right=-cam.left;cam.top=this.h/(2*this.pp);cam.bottom=-cam.top;cam.updateProjectionMatrix();
     if(this.free!==Infinity)this.free=Math.max(0,this.free-dt);
     if(!this.free){
-      const lead=preview?(L.id===1?5.25:1.54):Math.min(6.1,this.h*.164/this.pp/this.s);
+      const lead=preview?(river?5.25:1.54):Math.min(6.1,this.h*.164/this.pp/this.s);
       let x=preview?-.41:this.gx-.6, z=preview?L.start.z+1.51-lead:Math.max(L.base.z+1.6,this.gz-lead);
-      if(!preview&&L.id===1)x*=.84;
+      if(!preview&&river)x*=.84;
       if(game.baseDestroyed){x=L.base.x;z=L.base.z+1.35;}
       const k=snap?1:1-Math.exp(-dt*(game.baseDestroyed?3.4:5.35));
       this.x+=(x-this.x)*k;this.z+=(z-this.z)*k;
@@ -72,7 +74,14 @@ export class View {
   }
   pick(game,x,y){
     const base=game.level.base;
-    if(this.edge&&Math.abs(x-this.edge.x)<32&&Math.abs(y-this.edge.y)<23)return {...base,target:'enemy-base'};
+    if(this.edge&&Math.abs(x-this.edge.x)<32&&Math.abs(y-this.edge.y)<23){
+      const cp=game.captures[this.edge.flag];
+      return cp?{x:cp.x,z:cp.z,target:false}:{...base,target:'enemy-base'};
+    }
+    for(const cp of game.captures){
+      const p=this.point(cp);
+      if(Math.abs(p.x-x)<33&&Math.abs(p.y-this.pp*1.95-y)<15)return {x:cp.x,z:cp.z,target:false};
+    }
     let best=1,u=null;
     for(const foe of game.units){
       if(foe.hp<=0||foe.team!=='red')continue;
@@ -83,7 +92,7 @@ export class View {
     }
     if(u)return {x:u.x,z:u.z,target:u};
     const b=this.point(base,1.5);
-    if(Math.abs(b.x-x)<this.pp*2.67&&Math.abs(b.y-y)<this.pp*2.34)return {...base,target:'enemy-base'};
+    if((!game.level.mission||game.level.mission==='siege')&&Math.abs(b.x-x)<this.pp*2.67&&Math.abs(b.y-y)<this.pp*2.34)return {...base,target:'enemy-base'};
     for(const cp of game.captures){
       const screen=this.point(cp,.82);
       if(Math.abs(screen.x-x)<this.pp*1.48&&Math.abs(screen.y-y)<this.pp*1.96)return {x:cp.x,z:cp.z,target:false};
@@ -127,6 +136,23 @@ export class View {
     const c=this.ctx;c.beginPath();c.ellipse(x,y,r,r*this.s,0,-Math.PI*.5,TAU*progress-Math.PI*.5);
     c.strokeStyle='#031322aa';c.lineWidth=4;c.stroke();c.strokeStyle=tone;c.lineWidth=2.15;c.stroke();
   }
+  warnFlanks(game,t){
+    const d=game.defense;
+    if(d?.nextAt==null)return;
+    const flag=game.captures[0],p=this.point(flag),c=this.ctx;
+    // Group nearby spawns into one inward marker per approach, including both bridges.
+    const approaches=[];
+    for(const [,x,z] of game.level.waves[d.wave].enemies){
+      const angle=Math.atan2(z-flag.z,x-flag.x);
+      if(approaches.some(a=>Math.cos(a-angle)>.84))continue;
+      approaches.push(angle);
+      const r=3.75+.16*Math.sin(t*8);
+      const q=this.point({x:flag.x+r*Math.cos(angle),z:flag.z+r*Math.sin(angle)});
+      c.save();c.translate(q.x,q.y);c.rotate(Math.atan2(p.y-q.y,p.x-q.x));
+      c.beginPath();c.moveTo(9,0);c.lineTo(-6,-9);c.lineTo(-3,0);c.lineTo(-6,9);c.closePath();
+      c.lineWidth=3;c.strokeStyle='#441c25';c.stroke();c.fillStyle='#ff744b';c.fill();c.restore();
+    }
+  }
   drawMarks(game,t,preview){
     const c=this.ctx;c.clearRect(0,0,this.w,this.h);this.edge=null;
     if(preview||game.gameOver)return;
@@ -135,8 +161,13 @@ export class View {
       if(y>this.h||p.y<-80)continue;
       c.setLineDash([6,5]);this.outline(p.x,p.y,cp.radius*this.pp,cp.captured?CYAN:'#ffdc69');c.setLineDash([]);
       if(cp.progress>0&&!cp.captured)this.outline(p.x,p.y,cp.radius*this.pp,CYAN,cp.progress);
-      this.text(p.x,y,cp.captured?'已占领':cp.contested?'争夺中':cp.progress?`占领 ${Math.floor(cp.progress*100)}%`:`补给 +${cp.value}`,cp.captured?CYAN:'#ffdc69',12);
+      const lost=game.defense?.lost;
+      if(lost)this.outline(p.x,p.y,cp.radius*this.pp,'#ff634d',lost/LOSS_SECONDS);
+      const label=lost?`失守倒计时 ${Math.ceil(LOSS_SECONDS-lost)}`:cp.captured?(game.defense?'防守中':'已占领'):
+        cp.contested?'争夺中':cp.progress?`占领 ${Math.floor(cp.progress*100)}%`:`${game.level.mission?'占领':'补给'} +${cp.value}`;
+      this.text(p.x,y,label,lost?'#ff9484':cp.captured?CYAN:'#ffdc69',12);
     }
+    this.warnFlanks(game,t);
     const cmd=game.command,age=t-this.orderAt;
     if(cmd.mode==='move'&&cmd.point){
       const p=this.point(cmd.point),start=this.point({x:this.gx,z:this.gz});
@@ -160,12 +191,24 @@ export class View {
       if(q.y<-50||q.y>this.h+50||q.x<-40||q.x>this.w+40)continue;
       if(tank||enemy||unit.hp<unit.maxHp)this.health(q.x,q.y-(tank?r*.76:7)-4,Math.max(tank?24:15,r*1.46),unit.hp/unit.maxHp,enemy);
       if(cmd.target===unit.id)this.frame(this.point(unit,.48),Math.max(20,r*1.33),Math.max(22,r*1.34),ORANGE,t);
-      else if(game.kills===0&&cmd.tick===0&&enemy&&tank&&unit===game.units[game.level.players.length]){
+      else if(!game.level.mission&&game.kills===0&&cmd.tick===0&&enemy&&tank&&unit===game.units[game.level.players.length]){
         const y=q.y-r-19+Math.sin(t*5)*3;c.fillStyle=ORANGE;c.strokeStyle='#53291a';c.lineWidth=2;c.beginPath();c.moveTo(q.x-8,y);c.lineTo(q.x+8,y);c.lineTo(q.x,y+8);c.closePath();c.stroke();c.fill();
       }
     }
     const b=this.point(game.level.base,1.54),bar=b.y-this.pp*2.85;
-    if(b.y<this.pp*3.25 || b.x<12 || b.x>this.w-12 || b.y>this.h-68){
+    if(!canAttackBase(game)){
+      const cp=game.captures.find(p=>!p.captured)??game.captures[0];
+      const p=this.point(cp),top=Math.max(115,this.w*.32),bottom=this.h-Math.max(135,this.w*.34);
+      const x=clamp(p.x,36,this.w-36),y=clamp(p.y-this.pp*1.95,top,bottom);
+      if(x!==p.x||y!==p.y-this.pp*1.95){
+        this.edge={x,y,flag:cp.id};
+        c.fillStyle='#132b36f2';c.fillRect(x-27,y-12,54,24);c.strokeStyle='#ffdf70';c.lineWidth=1.5;c.strokeRect(x-27,y-12,54,24);
+        this.text(x,y+1,cp.captured?'回防':'夺旗','#ffdf70',13);
+        c.save();c.translate(x,y);c.rotate(Math.atan2(p.y-this.pp*1.95-y,p.x-x));
+        c.fillStyle='#ffdf70';c.beginPath();c.moveTo(35,0);c.lineTo(28,-5);c.lineTo(28,5);c.fill();c.restore();
+      }
+      if(game.level.mission==='siege')this.text(b.x,bar,'总部 · 先占全旗','#ffd676');
+    }else if(b.y<this.pp*3.25 || b.x<12 || b.x>this.w-12 || b.y>this.h-68){
       const x=clamp(b.x,39,this.w-39),y=b.y>this.h-68?this.h-156:Math.max(this.w*.337,110);
       this.edge={x,y};
       c.fillStyle='#3c1820eb';c.fillRect(x-25,y-11,50,23);c.lineWidth=1;c.strokeStyle='#ff9c67';c.strokeRect(x-25,y-11,50,23);
@@ -178,7 +221,8 @@ export class View {
     for(let i=this.effects.length-1;i>=0;i--){
       const fx=this.effects[i],a=t-fx.t;if(a>1.13){this.effects.splice(i,1);continue;}
       const q=this.point(fx.unit);c.globalAlpha=Math.min(1,(1.13-a)*3);
-      if(fx.ring)this.outline(q.x,q.y,(.3+a)*this.pp,'#86edff');
+      if(fx.repair)this.text(q.x,q.y-this.pp*(1+a),'✚','#89ffad',18);
+      else if(fx.ring)this.outline(q.x,q.y,(.3+a)*this.pp,'#86edff');
       else this.text(q.x,q.y-this.pp*(1.54+a*1.44),`+${fx.reward}`,'#ffdc63',16);
       c.globalAlpha=1;
     }

@@ -1,0 +1,20 @@
+{
+  "platformId": "taptap-play",
+  "name": "TapTap Play",
+  "cliBinary": "taptap-cli",
+  "resolvedBinary": "C:\\Users\\Musa\\AppData\\Local\\hermes\\node\\taptap-cli.cmd",
+  "installCmd": "npm install -g @taptap/cli",
+  "authCommand": "taptap-cli auth login",
+  "companionSkill": null,
+  "artifact": {
+    "zipPath": "D:\\UGit\\GameDemo\\渐变归位\\src\\dist-publish\\taptap-play\\渐变归位_完整版-taptap-play.zip",
+    "fileCount": 25,
+    "rawBytes": 745773,
+    "zipBytes": 676890,
+    "sha256": "8674c28a2961c92f863f64a65ab2ae186ac8f4133b49dc7f517f7de400d4e502"
+  },
+  "warnings": [
+    "未检测到默认封面图（cover.png / cover.jpg）且配置中未指定 cover。"
+  ],
+  "generatedAt": "2026-12-30T13:15:01.859Z"
+}

@@ -36,8 +36,60 @@ const icons={
     b(24,17,11,9,ink);b(25,16,9,11,ink);b(28,17,3,9,'#aaffc4');b(25,20,9,3,'#aaffc4');
   }
 };
-function postcard(index){
+// 章节明信片：用地标区分战场，黄旗、蓝色工事、红色堡垒表示作战目标。
+function campaignCard(b,level){
+  const red='#f36144',green='#60c798',steel='#8197ae',snow='#ebfbff';
+  const id=level.id,defend=level.mission==='defend',flagColor=defend?aqua:id<6?gold:red;
+  function flag(x,y){
+    b(x-1,y,3,14,ink);b(x,y,1,13,ice);b(x+1,y,10,7,ink);b(x+1,y,9,6,flagColor);
+    b(x+1,y,9,1,light);b(x+4,y+2,2,2,ice);b(x+8,y+4,2,2,ink);
+  }
+  function pine(x,y,frost=false){
+    b(x-1,y+7,3,7,'#935a41');
+    for(let j=2;j>=0;j--){
+      const w=j*2+2; b(x-w,y+3*j+1,w*2+1,4,'#145966');b(x-w+1,y+3*j,w*2-1,3,frost?snow:green);
+    }
+  }
+  function bunker(x,y,w){
+    b(x,y,w,10,ink);b(x+1,y+1,w-2,8,steel);b(x+1,y+1,w-2,2,defend?aqua:red);
+    b(x+2,y+4,w-4,3,ink);b(x+3,y+4,w-6,1,defend?ice:gold);b(x+1,y+8,w-2,1,'#3d536f');
+  }
+  if(level.mapStyle==='river'){
+    const bank=id===4?'#f7bc65':id===7?green:snow;
+    b(0,11,42,12,id===10?'#67c6ed':'#208ca8');
+    for(let j=0;j<6;j++)b(j*7,18+j%3,5,1,ice);
+    for(const x of [0,32]){b(x,10,10,8,'#996044');b(x,9,10,4,bank);}
+    for(const x of [8,30]){b(x,12,4,9,ink);b(x+1,12,2,8,steel);}
+    b(3,12,36,5,ink);b(3,12,36,2,light);b(3,14,36,2,'#a46b45');
+    if(id===4){b(22,12,7,5,'#208ca8');b(21,16,3,2,'#a46b45');flag(9,0);}
+    else{pine(6,0,id===10);pine(35,0,id===10);bunker(13,6,16);flag(19,0);}
+    return;
+  }
+  if(id===3){
+    b(1,19,40,4,'#55ad70');b(12,10,17,10,'#ffdd9a');b(10,8,21,4,red);b(13,6,15,3,red);b(18,14,5,6,seam);
+    for(const x of [7,34]){b(x-1,8,3,13,'#864f49');b(x-6,5,13,9,'#e27496');b(x-4,3,9,8,'#ffabc6');b(x-3,4,5,3,'#ffe2db');}
+    flag(16,0);
+  }else if(id===5){
+    const crate=(x,y,color)=>{b(x,y,18,10,ink);b(x+1,y+1,16,8,color);b(x+1,y+1,16,1,light);for(let j=3;j<16;j+=3)b(x+j,y+3,1,6,'#30293988');};
+    crate(5,4,red);crate(1,13,'#da9449');crate(20,13,'#48a9b4');flag(26,0);
+  }else if(id===6||id===8){
+    const frost=id===8;
+    b(1,18,40,5,frost?snow:'#488f7b');pine(7,6,frost);pine(34,3,frost);
+    if(frost){b(18,16,7,7,steel);b(1,19,40,2,steel);bunker(12,7,18);}
+    else{pine(13,2);bunker(15,12,15);b(17,7,11,5,steel);b(16,6,13,2,aqua);}
+    flag(20,0);
+  }else if(id===9){
+    for(const x of [1,29]){b(x,11,12,12,'#9d4940');b(x+2,4,9,15,'#dd673b');b(x+2,4,9,3,'#ffba6a');b(x+2,13,5,5,'#f3954c');}
+    flag(18,0);bunker(13,12,16);
+  }else{
+    flag(18,0);bunker(2,7,12);bunker(28,7,12);bunker(10,11,22);
+    b(4,17,6,5,steel);b(32,17,6,5,steel);b(17,17,8,5,ink);b(19,18,4,4,red);
+  }
+}
+function postcard(level){
+  const index=level.id;
   return sprite(42,24,(b)=>{
+    if(index>=3)return campaignCard(b,level);
     const rail='#71889a', mint='#4fc0be',red='#ec583f',tan='#c79d66';
     if(index===0){
       b(1,19,40,3,ink);b(2,19,38,1,'#b3d5de');
@@ -99,13 +151,37 @@ function wordmark(canvas){
     }
   }
 }
+const chapters=['突袭','夺旗','坚守','破城'];
+const chapterSize=3;
+export function showChapter(levels,selected,cleared){
+  const chapter=Math.floor(selected/chapterSize);
+  for(const [i,tab] of Array.from(document.getElementById('chapters').children).entries()){
+    tab.setAttribute('aria-pressed',String(i===chapter));
+  }
+  const buttons=document.getElementById('levels').children;
+  levels.forEach((l,i)=>{
+    const done=cleared.has(l.id);
+    buttons[i].hidden=Math.floor(i/chapterSize)!==chapter;
+    buttons[i].classList.toggle('cleared',done);
+    buttons[i].setAttribute('aria-label',`第${i+1}关 ${l.title}${done?'，已通关':''}`);
+  });
+  document.getElementById('brief').textContent=levels[selected].operation;
+  document.getElementById('difficulty').textContent=`${levels[selected].number} / ${levels.length}`;
+}
 export function decorate(levels,choose){
   wordmark(document.querySelector('#wordmark'));
   for(const node of document.querySelectorAll('[data-art]')){
     const type=node.dataset.art;node.append(sprite(type==='troop'?36:18,type==='troop'?28:18,icons[type]));
   }
+  chapters.forEach((title,i)=>{
+    const tab=document.createElement('button'),number=document.createElement('span');
+    number.textContent=['I','II','III','IV'][i];tab.append(number,title);
+    tab.type='button';tab.setAttribute('aria-label',`第${i+1}章 ${title}`);
+    tab.addEventListener('click',()=>{if(tab.getAttribute('aria-pressed')!=='true')choose(i*chapterSize);});
+    document.getElementById('chapters').append(tab);
+  });
   return levels.map((l,i)=>{
-    const b=document.createElement('button');b.type='button';b.dataset.level=i;b.setAttribute('aria-label',`第${i+1}关 ${l.title}`);
-    b.append(postcard(i),l.title);b.addEventListener('click',()=>choose(i));document.getElementById('levels').append(b);return b;
+    const b=document.createElement('button');b.type='button';b.dataset.level=i;
+    b.append(postcard(l),l.title);b.addEventListener('click',()=>choose(i));document.getElementById('levels').append(b);return b;
   });
 }

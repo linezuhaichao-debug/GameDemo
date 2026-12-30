@@ -185,6 +185,8 @@ export function createGame(level, rng = null) {
     command: { mode: 'idle', point: null, target: null, tick: 0, route: [] },
     captures: (level.capture ?? []).map((c, id) => ({ ...c, id, progress: 0, captured: false, contested: false })),
     baseHp: hp, baseMaxHp: hp, baseFlash: 0, baseDestroyed: false,
+    defense: level.mission === 'defend' ? { wave: 0, nextAt: null, lost: 0 } : null,
+    repairAt: 0,
     supply: level.startingSupply, reinforcements: 0, kills: 0,
     nextUnitId: units.length, events: [], effects: [], _rng: random,
     _nav: navigation(level), _blue: [], _red: []
@@ -192,6 +194,10 @@ export function createGame(level, rng = null) {
 }
 export function startGame(game) { game.started = true; return game; }
 export function aliveUnits(game, team) { return game.units.filter(u => u.team === team && isAlive(u)); }
+export function canAttackBase(game) {
+  const mission = game.level.mission;
+  return !mission || (mission === 'siege' && game.captures.every(c => c.captured));
+}
 export function baseTarget(game) {
   return { ...game.level.base, id: HQ, team: 'red', type: 'base', hp: game.baseHp, maxHp: game.baseMaxHp,
     state: game.baseHp > 0 ? 'idle' : 'dead' };
@@ -263,6 +269,7 @@ export function issueOrder(game, x, z, explicitTarget = null) {
   const target = explicitTarget === null ? getCommandTarget(game, x, z)
     : explicitTarget === false ? null : byId(game, explicitTarget.id ?? explicitTarget);
   if (explicitTarget && (!isAlive(target) || target.team !== 'red')) return fail('invalid-target');
+  if (target?.id === HQ && !canAttackBase(game)) return fail('locked');
   const c = centerOf(blue);
   const raw = target ? point(target) : { x, z };
   const { width, depth } = game.level;
@@ -310,7 +317,7 @@ function defeat(game, u) {
   if (u.state === 'dead') return;
   u.state = 'dead'; u.hp = 0; u.moving = false; u.order = 'none';
   u.target = u.orderTargetId = u.goal = null; u.path.length = 0;
-  const reward = u.team === 'red' ? Math.round(UNIT_TYPES[u.type].cost * SALVAGE_RATE) : 0;
+  const reward = u.team === 'red' ? Math.round(UNIT_TYPES[u.type].cost * SALVAGE_RATE * (u.raider ? .5 : 1)) : 0;
   if (reward) { game.kills++; game.supply += reward; }
   game.events.push({ kind: 'death', unit: u, reward });
   for (const v of game.units) if (isAlive(v) && v.target === u.id) v.target = null;
@@ -369,16 +376,21 @@ function walk(game, u, goal, speed, state) {
 function blueTurn(game, u, focus, hq, center) {
   const stats = UNIT_TYPES[u.type];
   if (!isAlive(focus)) focus = null;
-  const threat = u.transit > 0 ? null : nearest(u, game._red, stats.range + .9);
+  // Defenders share sight around the flag. Rear infantry must respond to long-range tanks too.
+  const guarding = game.defense && game.captures[0].captured && d2(u, game.captures[0]) < 49;
+  const threat = u.transit > 0 ? null : nearest(u, game._red, guarding ? 10 : stats.range + .9);
   // 指定目标进入射程时强制集火；行军中允许清除拦路者，目标仍然保留。
   let foe = focus && canShoot(u, focus) ? focus : threat;
-  if (!foe && !focus && u.order === 'move' && u.transit <= 0 && canShoot(u, hq)) foe = hq;
+  if (!foe && !focus && hq && u.order === 'move' && u.transit <= 0 && canShoot(u, hq)) foe = hq;
   if (foe) {
     if (canShoot(u, foe)) shoot(game, u, foe);
     else { u.target = foe.id; walk(game, u, foe, stats.speed, 'seek'); }
     return;
   }
   u.target = focus?.id ?? null;
+  if (!focus && game.defense && game.captures[0].captured && !u.goal && (u.state === 'seek' || u.state === 'engage')) {
+    u.goal = point(game.captures[0]);
+  }
   if (focus && focus.id !== HQ) {
     walk(game, u, focus, stats.speed, 'seek'); return;
   }
@@ -394,13 +406,17 @@ function blueTurn(game, u, focus, hq, center) {
 }
 function redTurn(game, u) {
   const stats = UNIT_TYPES[u.type];
-  const enemy = nearest(u, game._blue, game.level.aggroRadius ?? 6.83, game.level.guardLeash ?? 9.4);
+  const enemy = nearest(u, game._blue, game.level.aggroRadius ?? 6.83, u.raider ? Infinity : game.level.guardLeash ?? 9.4);
   if (enemy) {
     if (canShoot(u, enemy)) shoot(game, u, enemy);
     else { u.target = enemy.id; walk(game, u, enemy, stats.speed, 'seek'); }
     return;
   }
   u.target = null;
+  if (u.raider) {
+    if (!walk(game, u, u.guard, stats.speed, 'move')) u.state = 'guard';
+    return;
+  }
   if (u.state === 'seek' || u.state === 'engage') u.goal = u.guard;
   if (u.goal && walk(game, u, u.goal, u.goal === u.guard ? stats.speed : .72, 'patrol')) return;
   u.goal = null; u.state = 'guard'; u.patrol.wait -= STEP;
@@ -442,6 +458,47 @@ function capture(game) {
     }
   }
 }
+// Counterattacks use simulation time so pausing also freezes warnings and flag loss.
+export const LOSS_SECONDS = 5;
+function objectives(game) {
+  const { mission, waves } = game.level;
+  if (!mission || !game.captures.every(c => c.captured)) return;
+  if (mission === 'capture') {
+    game.gameOver = true; game.outcome = 'victory';
+    return;
+  }
+  const d = game.defense;
+  if (!d) return;
+  const flag = game.captures[0];
+  const inside = u => isAlive(u) && d2(u, flag) <= sq(flag.radius);
+  d.lost = game._red.some(inside) && !game._blue.some(inside) ? d.lost + STEP : 0;
+  if (d.lost >= LOSS_SECONDS - EPS) {
+    game.gameOver = true; game.outcome = 'defeat'; game.flagLost = true;
+    return;
+  }
+  if (game._red.some(u => u.raider && isAlive(u))) return;
+  const wave = waves[d.wave];
+  if (!wave) {
+    game.gameOver = true; game.outcome = 'victory';
+    return;
+  }
+  if (d.nextAt === null) {
+    d.nextAt = game.elapsed + wave.delay;
+    if (d.wave) {
+      game.supply += 50;
+      game.events.push({ kind: 'resupply', value: 50 });
+    }
+  }
+  if (game.elapsed + EPS < d.nextAt) return;
+  d.nextAt = null; d.wave++;
+  for (const [type, x, z] of wave.enemies) {
+    const p = freeSpot(game.level, { x, z }, game.units, type, 3) ?? { x, z };
+    game.units.push(createUnit(`w${game.nextUnitId++}`, type, 'red', p.x, p.z, {
+      raider: true, guard: point(flag), phase: game._rng() * 2 * Math.PI, cooldown: .45
+    }));
+  }
+  game.events.push({ kind: 'wave', wave: d.wave, direction: wave.direction });
+}
 function tick(game) {
   game.elapsed = game.time = ++game.ticks * STEP;
   game.baseFlash = Math.max(0, game.baseFlash - STEP * 5);
@@ -456,13 +513,13 @@ function tick(game) {
   if (!blue.length || game.baseHp <= 0) {
     game.gameOver = true; game.outcome = blue.length ? 'victory' : 'defeat'; return;
   }
-  const c = centerOf(blue), hq = baseTarget(game);
+  const c = centerOf(blue), hq = canAttackBase(game) ? baseTarget(game) : null;
   const focus = game.command.target === HQ ? hq : game.command.target && byId(game, game.command.target);
   if (game.command.target && !focus) endFocus(game);
   if (focus) { game.command.point.x = focus.x; game.command.point.z = focus.z; }
   for (const u of blue) { blueTurn(game, u, focus, hq, c); if (game.gameOver) return; }
   for (const u of red) if (isAlive(u)) { redTurn(game, u); if (game.gameOver) return; }
-  separate(game); capture(game);
+  separate(game); capture(game); objectives(game);
   const cmd = game.command;
   if (cmd.mode === 'move' && blue.every(u => !u.goal || !isAlive(u))) {
     cmd.mode = 'idle'; cmd.point = null; cmd.route.length = 0;
@@ -474,6 +531,18 @@ export function updateGame(game, dt) {
   while (game.fraction >= STEP - EPS && !game.gameOver) { game.fraction -= STEP; tick(game); }
 }
 export function reinforcementInfo(game) { return PACKS[game.reinforcements % PACKS.length]; }
+export const REPAIR_COST = 30;
+export function repairSquad(game) {
+  if (!available(game)) return { ok: false, reason: 'unavailable' };
+  if (game.elapsed < game.repairAt) return { ok: false, reason: 'cooldown' };
+  const units = aliveUnits(game, 'blue').filter(u => u.hp < u.maxHp);
+  if (!units.length) return { ok: false, reason: 'full' };
+  if (game.supply < REPAIR_COST) return { ok: false, reason: 'supply' };
+  for (const u of units) u.hp = Math.min(u.maxHp, u.hp + Math.ceil(u.maxHp * .35));
+  game.supply -= REPAIR_COST; game.repairAt = game.elapsed + 15;
+  game.events.push({ kind: 'repair', units });
+  return { ok: true };
+}
 export function callReinforcements(game) {
   if (!available(game)) return { ok: false, reason: 'unavailable' };
   const { cost, types } = reinforcementInfo(game);
@@ -505,6 +574,7 @@ export function callReinforcements(game) {
 export function simulationSnapshot(game) {
   return {
     level: game.level.id, started: game.started, paused: game.paused,
+    defense: game.defense && { ...game.defense }, repairAt: game.repairAt, baseOpen: canAttackBase(game),
     state: game.gameOver ? game.outcome : game.paused ? 'paused' : 'playing', seconds: Math.floor(game.elapsed),
     blue: aliveUnits(game, 'blue').length, red: aliveUnits(game, 'red').length,
     supply: game.supply, mode: game.command.mode, captures: game.captures.filter(c => c.captured).length,

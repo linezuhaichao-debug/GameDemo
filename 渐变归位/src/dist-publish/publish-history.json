@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0.0",
+  "entries": [
+    {
+      "timestamp": "2026-12-30T13:15:01.894Z",
+      "mode": "run",
+      "execute": true,
+      "confirmSubmit": false,
+      "projectDir": "D:\\UGit\\GameDemo\\渐变归位\\src",
+      "title": "渐变归位 · 完整版",
+      "version": "1.0.0",
+      "summary": {
+        "total": 3,
+        "submitted": 0,
+        "uploaded": 0,
+        "packaged": 1,
+        "manualHandoff": 0,
+        "ready": 0,
+        "blocked": 2,
+        "failed": 0
+      },
+      "platforms": [
+        {
+          "platformId": "taptap-play",
+          "name": "TapTap Play",
+          "tier": "A",
+          "status": "needs_config",
+          "previewUrl": null,
+          "zipPath": "D:\\UGit\\GameDemo\\渐变归位\\src\\dist-publish\\taptap-play\\渐变归位_完整版-taptap-play.zip",
+          "zipSha256": "8674c28a2961c92f863f64a65ab2ae186ac8f4133b49dc7f517f7de400d4e502",
+          "nextAction": "补全 platforms.taptap-play.devId 与 appId 后重跑 --execute，或直接通过 Launchpad 上传 ZIP。"
+        },
+        {
+          "platformId": "douyin-interest-card",
+          "name": "抖音兴趣卡",
+          "tier": "A",
+          "status": "incompatible",
+          "previewUrl": null,
+          "zipPath": null,
+          "zipSha256": null,
+          "nextAction": "先使用 `interest-card-cli create --blank` 或 `pull` 建立标准 .dycard 工程。"
+        },
+        {
+          "platformId": "xiaohongshu-widget",
+          "name": "小红书小工具",
+          "tier": "B",
+          "status": "packaged",
+          "previewUrl": null,
+          "zipPath": "D:\\UGit\\GameDemo\\渐变归位\\src\\dist-publish\\xiaohongshu-widget\\渐变归位_完整版-xiaohongshu-widget.zip",
+          "zipSha256": "8674c28a2961c92f863f64a65ab2ae186ac8f4133b49dc7f517f7de400d4e502",
+          "nextAction": "已打包标准 ZIP（渐变归位_完整版-xiaohongshu-widget.zip），可通过 Agent 浏览器辅助或 Launchpad 上传至 https://creator.xiaohongshu.com/。"
+        }
+      ]
+    }
+  ]
+}
