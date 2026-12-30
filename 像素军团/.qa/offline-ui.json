@@ -1,0 +1,47 @@
+{
+  "result": "PASS",
+  "report": [
+    {
+      "width": 320,
+      "height": 568,
+      "top": {
+        "x": 11.359375,
+        "y": 11.359375,
+        "width": 182.390625,
+        "height": 57.328125
+      },
+      "right": 27.34375,
+      "reinforce": 207.71875,
+      "sceneCalls": 22,
+      "triangles": 80426
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "top": {
+        "x": 13.84375,
+        "y": 13.84375,
+        "width": 222.296875,
+        "height": 64.328125
+      },
+      "right": 40.1875,
+      "reinforce": 241.796875,
+      "sceneCalls": 23,
+      "triangles": 82442
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "top": {
+        "x": 430.96875,
+        "y": 15.96875,
+        "width": 256.5,
+        "height": 73.53125
+      },
+      "right": 46.359375,
+      "reinforce": 279,
+      "sceneCalls": 22,
+      "triangles": 80426
+    }
+  ]
+}

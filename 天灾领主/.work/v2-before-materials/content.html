@@ -1,0 +1,61 @@
+<section class="chapter city" id="town" aria-labelledby="city-title"><div class="shell">
+<h2 class="section-title" id="city-title">从木寨到王都</h2>
+<p class="intro">每位城主经营一座永久主城。切换领主堡等级，看看旧村口如何变成王都的正门。</p>
+<div class="duo">
+<div>
+<div class="stages" role="group" aria-label="预览城池外观"></div>
+<div class="map atlas" role="group" aria-label="预览城镇建筑" id="atlas"></div>
+</div>
+<div class="ledger">
+<div class="place" id="place" aria-live="polite"></div>
+<div class="tax-table">
+<strong>同一支施工队，先建什么？</strong>
+<p>选一项工程开工，下一次征税后竣工。派农民服徭役能开采木石，代价是本轮少收税。先建民居能扩充劳力，先升工坊能省下以后每周的锻造费。</p>
+<p><em>开局有 240 金、24 份木石和 12 名农民。</em>城破不掉建筑等级，不扣库存，周一城墙自动修满。</p>
+</div>
+<button class="btn gold" data-sim="city">进入我的城池 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button>
+</div>
+</div>
+</div></section>
+<section class="chapter alt" id="weather" aria-labelledby="disaster-title"><div class="shell">
+<h2 class="section-title" id="disaster-title">天灾留下的建筑</h2>
+<p class="intro">每四周随机排出四种天灾，跨轮也不连出同一种。点选灾种，看看本周能为城里添什么。</p>
+<div class="cal-list" id="cal-list" role="group" aria-label="切换天灾"></div>
+<div class="forecast" id="forecast" aria-live="polite"></div>
+<p class="annotation">每周可改建一项，胜负都能保留。两件都造过就二选一，等同种天灾再次来临，还能补建另一项。</p>
+</div></section>
+<section class="chapter" id="defend" aria-labelledby="defend-title"><div class="shell">
+<h2 class="section-title" id="defend-title">英雄长驻城中</h2>
+<p class="intro">每人首次召唤花 80 金，加入后永久效忠。周日挑两人出战，换将免费。每人每波抵挡 15 点，克制时再挡 26 点。</p>
+<div class="roster" id="roster"></div>
+<div class="formula">
+<svg class="icon" aria-hidden="true"><use href="#shield"/></svg>
+<div><h3>城墙多一级，就能把战线往外推一步</h3>
+<p>三波基础冲击为 56、70、90。造好军用道具，再派出两名能分别克制一波的英雄，城墙合计承受 74 点。留守木寨可余 26 点，争夺风车谷还会多挨 30 点。把城墙升到二级，进军风车谷后还能剩 46 点。</p></div>
+<button class="btn" data-sim="hall">查看我的守军</button>
+</div>
+</div></section>
+<section class="chapter alt" id="season" aria-labelledby="season-title"><div class="shell">
+<h2 class="section-title" id="season-title">把城外变成领地</h2>
+<p class="intro">留守主城的基础冲击固定。想开疆拓土时，再把防线前移。守住新据点，它的产出从下周起归你。</p>
+<ol class="week frontier" id="frontier"></ol>
+<div class="season">
+<div><h3>一周的三道城令</h3><p>周一公布天灾，首次征税前可造民用道具。周三、周五各受灾一次。三天都能招募、派工、征税，工程在征税后完工。周日军用道具和阵容就位，选择留守或争夺下一个据点。</p></div>
+<div><h3>下周一，接着建设</h3><p>本周用过的道具耗尽，选中的改建永久生效。领地、建筑、英雄、人口、余钱和木石全部继承。败退只会错过本次扩张和 40 金守城赏，已占据点不会丢失。四周后只重排灾情，城市照常发展。</p></div>
+</div>
+<div class="formula dock-info"><svg class="icon" aria-hidden="true"><use href="#crest"/></svg><div><h3>王都奇观 · 浮空船坞</h3><p>领主堡升到四级，施工队就能在王都建造浮空船坞。先打基座，再铸龙骨、装气囊、造旗舰。四期共需 3,500 金、290 份木石，陨铁窑可再省 80 金。每期单独完工，未完的工程可留到下周接着建。</p><p>拿下龙脊王关并完成旗舰后，可挑战第六处领地「云上海域」。每波额外 100 点冲击，胜利后永久获得天穹领主称号与远航旗。</p></div></div><div class="bottom-action"><button class="btn gold" data-sim="city">经营我的领地</button></div>
+</div></section>
+</main>
+<footer><div class="shell"><span>天灾领主　/　游戏设计案 V2.0　·　单城连续推演</span><a href="#overview">回到顶部 <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a></div></footer>
+<dialog id="sim" aria-labelledby="sim-title">
+<div class="sim-top">
+<h2 id="sim-title">我的城池</h2>
+<div class="sim-tools">
+<button id="chronicle" class="small-btn">城史</button>
+<button id="undo" class="small-btn"><svg class="icon" aria-hidden="true"><use href="#back"/></svg>撤销</button>
+<button id="dismiss" aria-label="关闭" class="small-btn" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+</div></div>
+<ol class="sim-steps" aria-label="周进度"><li>周一 · 预警</li><li>周三 · 灾临</li><li>周五 · 告急</li><li>周日 · 守城</li></ol>
+<div id="stats" class="stats"></div>
+<div id="board"></div><div id="results" hidden></div>
+<div class="sim-bottom"><p id="message" role="status"></p><button id="advance" class="btn gold"></button></div></dialog>

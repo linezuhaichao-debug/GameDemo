@@ -1,0 +1,1 @@
+[["&&!menu.contains(e.target)","&&!e.composedPath().includes(menu)"]]

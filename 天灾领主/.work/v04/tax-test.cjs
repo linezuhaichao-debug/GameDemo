@@ -1,0 +1,116 @@
+const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright')
+const {buildSync}=require('esbuild')
+const code=buildSync({entryPoints:[path.resolve(__dirname,'tax.js')],bundle:true,write:false,platform:'node',format:'cjs'})
+const moduleObj={exports:{}}
+new Function('module',code.outputFiles[0].text)(moduleObj)
+const {productionRates,settleSecond,loadEconomy}=moduleObj.exports
+function town(){const s={people:9,jobs:[4,3,2],res:[0,0,0,0],time:0,weather:0};loadEconomy(s);return s}
+function advance(s,n){for(let i=0;i<n;i++)settleSecond(s,productionRates(s,s.rate,1))}
+{
+ const s=town()
+ assert.deepEqual([0,1,2,3].map(k=>productionRates(s,k,1)[0]),[94,130,184,94])
+ assert.deepEqual(productionRates(s,3,1),[94,240,189,89])
+ advance(s,10)
+ assert.deepEqual(s.res,[13,24,18,8])
+ assert.deepEqual(s.carry,[0,0,0,0])
+ s.rate=2;advance(s,13);assert.equal(s.people,9)
+ s.rate=0;advance(s,2);assert.equal(s.pressure,7)
+ s.rate=1;advance(s,5);assert.equal(s.pressure,2)
+ s.rate=2;advance(s,13);assert.equal(s.people,8);assert.deepEqual(s.jobs,[3,3,2])
+ advance(s,90);assert.equal(s.people,4);assert.equal(s.rate,1);assert.equal(s.escaped,5)
+ assert.equal(s.jobs.reduce((a,b)=>a+b),4)
+ s.jobs=[0,0,0];assert.deepEqual(productionRates(s,1,1).slice(1),[0,0,0])
+ const idle=town();idle.rate=2;idle.people=10;advance(idle,15)
+ assert.equal(idle.people,9);assert.deepEqual(idle.jobs,[4,3,2])
+ idle.time=62;idle.weather=3
+ assert.equal(productionRates(idle,2,1)[0],112)
+ idle.weather=0;assert.equal(productionRates(idle,1,1)[1],120)
+ console.log('Per-second balances, rates, escape, worker loss, recovery, weather and population floor passed')
+}
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true})
+ const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true})
+ p.setDefaultTimeout(14000)
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('scourge.lords.three.demo.v1')))
+ const tap=s=>p.locator(s).last().tap(),act=id=>tap('[data-act="'+id+'"]')
+ const shot=name=>p.screenshot({path:'.work/'+name+'.jpg',quality:97})
+ const close=()=>tap('#card .close')
+ const load=async s=>{await p.evaluate(s=>sessionStorage.setItem('seedEconomy',JSON.stringify(s)),s);await p.reload()}
+ try{
+  await p.addInitScript(()=>{
+   const s=sessionStorage.getItem('seedEconomy')
+   if(s){localStorage.setItem('scourge.lords.three.demo.v1',s);sessionStorage.removeItem('seedEconomy')}
+  })
+  await p.goto(require('url').pathToFileURL(path.resolve(process.argv[2]||'天灾领主-3D试玩.html')).href)
+  const initial=await read()
+  await tap('footer [data-act=taxes]')
+  assert.equal(await p.locator('[data-act=collect]').count(),0)
+  await act('levy:2')
+  assert.equal((await read()).rate,1)
+  await shot('tax4')
+  await act('setRate')
+  assert.equal((await read()).rate,2)
+  await act('speed');await act('speed')
+  await p.locator('#toast.flight.on').waitFor()
+  const heavy=await read()
+  assert.equal(heavy.people,8);assert.equal(heavy.escaped,1);assert.equal(heavy.queue,3)
+  assert.deepEqual(heavy.jobs,[3,3,2]);assert.match(await p.locator('#toast').innerText(),/农夫逃跑/)
+  await shot('flee4')
+  await tap('#taxAlert');await act('levy:0');await act('setRate')
+  assert.equal((await read()).rate,0)
+  await p.reload()
+  assert.equal((await read()).rate,0);assert.equal((await read()).people,8)
+  await act('speed');await act('speed')
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('scourge.lords.three.demo.v1')).queue>=4)
+  await tap('.westGate');await tap('footer [data-act=recruit]');await act('more:0')
+  assert.deepEqual((await read()).jobs,[4,3,2])
+  await shot('pop4')
+  await close()
+  console.log('Rate selection, live flight alert, reloading, west bridge and reassigning work passed')
+  await load(initial)
+  const buildings=[['农田',60,456],['伐木场',154,356],['采石场',265,366]]
+  for(const [label,x,y] of buildings){
+   await p.touchscreen.tap(x,y)
+   const title=await p.locator('#panelname').innerText()
+   assert.equal(title,label)
+   assert.equal(await p.locator('#card [data-act=upgrade]').count(),0)
+   assert.ok((await p.locator('#card').innerText()).includes('增建'+label))
+   if(label==='农田')await shot('farm4')
+   await close()
+  }
+  await tap('footer [data-act=recruit]')
+  for(let i=0;i<4;i++)await act('less:0')
+  assert.match(await p.locator('.staffing').first().innerText(),/每秒 \+0 粮食/)
+  await close()
+  await p.touchscreen.tap(60,456)
+  await tap('#card [data-act="place:farm"]');await act('placeit')
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('scourge.lords.three.demo.v1')).placed.at(-1).wait===0)
+  await tap('footer [data-act=recruit]')
+  assert.match(await p.locator('.staffing').first().innerText(),/0\/9/)
+  await act('more:0')
+  assert.match(await p.locator('.staffing').first().innerText(),/每秒 \+0.6 粮食/)
+  console.log('No upgrades for all 3 workplaces, third farm adds 3 positions, zero or one assigned worker passed')
+  const old=structuredClone(initial)
+  delete old.rate;delete old.carry;delete old.pressure;delete old.escaped
+  old.taxClock=20;old.taxes=2;old.tick=0;old.jobs=[7,4,1];old.people=12
+  for(const key of ['farm','mine','wood']){
+   const b=old.placed.find(a=>a.key===key);b.lv=2;b.hp*=1.5
+  }
+  await load(old)
+  const restored=await read()
+  assert.equal(restored.rate,1);assert.equal(restored.taxes,undefined)
+  assert.equal(restored.people,12);assert.deepEqual(restored.jobs,[6,4,1])
+  assert.equal(restored.placed.every(b=>b.lv===1),true)
+  assert.deepEqual(restored.res,[375,195,233,125])
+  await p.reload()
+  assert.deepEqual((await read()).res,restored.res)
+  await p.setViewportSize({width:320,height:568});await tap('footer [data-act=taxes]');await act('levy:2')
+  await shot('smalltax4')
+  const spill=await p.locator('#card').evaluate(c=>c.scrollWidth-c.clientWidth)
+  assert.ok(spill<=1)
+  assert.deepEqual(errors,[])
+  console.log('Legacy refunds once, excess workers retained, 320px layout passed')
+ }catch(e){console.error(e);await shot('taxFail');process.exitCode=1}finally{await b.close()}
+})()

@@ -1,0 +1,48 @@
+const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true})
+ const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true})
+ p.setDefaultTimeout(12000)
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ const tap=s=>p.locator(s).last().tap()
+ const shot=name=>p.screenshot({path:'.work/'+name+'.jpg',quality:94})
+ const session=await p.context().newCDPSession(p)
+ const touch=(type,...pts)=>session.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))})
+ try{
+  await p.goto(require('url').pathToFileURL(path.resolve('天灾领主-3D试玩.html')).href)
+  await tap('#builder');await tap('#s-home')
+  await touch('Start',[140,460]);await touch('Move',[175,466]);await touch('Move',[206,478]);await touch('End')
+  await shot('dragged');await p.waitForTimeout(400)
+  await tap('[data-act="placeit"]')
+  await p.waitForTimeout(450)
+  if(await p.locator('[data-act="placeit"]').isVisible())await tap('[data-act="placeit"]')
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('scourge.lords.three.demo.v1')).placed.length>10)
+  const placed=await p.evaluate(()=>JSON.parse(localStorage.getItem('scourge.lords.three.demo.v1')).placed.at(-1))
+  assert.equal(placed.j,2);assert.equal(placed.i,1);console.log('Dragged',placed)
+  // The income badge briefly replaces the castle name. Track its projected anchor throughout.
+  const crown=()=>p.locator('.mark').first().evaluate(el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top)}))
+  const before=await crown()
+  await touch('Start',[192,411]);await touch('Move',[235,480]);await touch('End')
+  await p.waitForTimeout(260)
+  const moved=await crown();assert.ok(moved.x-before.x>30)
+  await touch('Start',[140,530],[240,530]);await touch('Move',[120,530],[260,530]);await touch('Move',[105,530],[275,530]);await touch('End')
+  await p.waitForTimeout(280)
+  const after=await crown();console.log('Gesture positions',before.y,moved.y,after.y)
+  assert.ok(Math.abs(after.y-moved.y)>12)
+  await tap('#zoom button:last-child')
+  await p.evaluate(()=>window.suspendGame())
+  await tap('#central button')
+  await tap('#builder')
+  assert.equal(await p.evaluate(()=>window.handleDeviceBack()),true)
+  for(let [width,height] of [[320,568],[375,667],[430,932],[768,1024],[844,390]]){
+   await p.setViewportSize({width,height})
+   await p.waitForTimeout(230)
+   await shot('viewport'+width)
+   const overflow=await p.evaluate(()=>Array.from(document.querySelectorAll('button')).filter(el=>{let b=el.getBoundingClientRect();return b.height>0&&(b.bottom>innerHeight+1||b.top<0||b.x<-.5||b.right>innerWidth+.5)}).map(el=>el.dataset.act))
+   console.log(width,'out of bounds',overflow)
+   if(width===320){await tap('#builder');await tap('#s-farm');await shot('smallbuild');await p.evaluate(()=>window.handleDeviceBack());await tap('[data-act="forge"]');await shot('smallpanel');await p.evaluate(()=>window.handleDeviceBack())}
+  }
+  assert.deepEqual(errors,[])
+ }catch(e){console.error(e);await shot('oops3');process.exitCode=1}finally{await b.close()}
+})()

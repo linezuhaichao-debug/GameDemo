@@ -1,0 +1,72 @@
+
+> pixel-legion-p0@0.1.0 test
+> node --test scripts/*.test.mjs
+
+✔ M02 只派出快照部队，敌军 HP 与伤害按关卡系数缩放 (13.7191ms)
+✔ 超出该关阵容上限时在模拟开始前拒绝快照 (0.3377ms)
+✔ M01 只能派固定阵容，不能替换为同人数的其他编队 (0.1426ms)
+✔ 同一出征 seed 和命令在 30、60 Hz 输入下有相同任务结果和交战轨迹 (118.7884ms)
+✔ 撤退时未阵亡的临时增援不计入永久生还数 (2.0648ms)
+✔ M01 信标不可提前占领，先取补给再返回信标才能获胜 (6.2963ms)
+✔ 从新档依次整训和出征，三关实战结果均可交给战役结算 (79.1916ms)
+✔ M02 主控点是胜利目标，不需要先领可选补给 (0.9589ms)
+✔ M03 两座据点前不能射核心；都完成后核心才是胜利条件 (3.4635ms)
+✔ 撤退立即形成唯一失败结果且不将其伪装成胜利 (0.2746ms)
+✔ 战斗暂停时不能发令、增援或计时，仍能确认撤退并清空临时补给 (2.7821ms)
+✔ 增援一次两名，只扣 40；补给不足时重按无效 (2.5719ms)
+✔ 已出战 11 或 12 个单位时，补给充足也不能再加人或扣费 (2.2759ms)
+✔ 争夺时暂停占领，清除守军后驻守满 2 秒只领一次补给 (0.9536ms)
+✔ 中途离开占领范围必须重新计时，到 2 秒整才算领到补给 (1.0406ms)
+✔ 射程内存在实体遮挡时双方不开火；接到明确命令则绕开继续攻击 (1.9073ms)
+✔ 临时集火目标消失后恢复前一个移动指令，重复点失效目标不打断行军 (1.768ms)
+✔ 两座据点累计 80 补给，快速双击只派一批，稍后可派第二批 (1.6643ms)
+✔ 前置点未完成时说明缺失目标，不覆盖已有有效指令 (1.2363ms)
+✔ 目标被横贯地图的墙隔断时提示不可达，全队继续旧的有效命令 (2.16ms)
+✔ 实战 林间物资站：推荐路线可通关 (9.0129ms)
+ℹ 林间物资站 [["集火首敌",2.47,2,6],["depot-supply",7.77,2,6],["depot-beacon",27.23,4,8]] 永久存活 6/6
+✔ 实战 环河桥镇：推荐路线可通关 (20.9284ms)
+ℹ 环河桥镇 [["bridge-supply",14.4,3,8],["bridge-main",40.57,5,10]] 永久存活 8/8
+✔ 实战 港湾指挥站：推荐路线可通关 (34.4347ms)
+ℹ 港湾指挥站 [["port-relay-west",24.67,6,9],["port-relay-east",36.27,8,11],["核心",58.9,11,10]] 永久存活 8/10
+✔ M03 先东后西仍能通关，不强加据点顺序 (37.9093ms)
+✔ M03 沿用桥镇的 8 人队伍，依次占两点各增援一次也可通关 (26.3641ms)
+ℹ 港区 8 人 [["port-relay-west",24.43,6,6],["port-relay-east",34.63,8,8],["核心",56,11,10]] 永久存活 6/8
+✔ 相同任务路径在三个固定出征 seed 下均能通关 (161.0115ms)
+✔ M02 两座桥都允许从任务箭头发令通行 (17.0306ms)
+✔ 胜利目标与最后一名友军同一步失效时按胜利结算 (0.9685ms)
+✔ 作战计时硬上限触发失败，结算时长不会超过关卡 limit (4.6996ms)
+✔ fresh creates the initial persistent campaign state (3.2616ms)
+✔ initial command centre controls group and inventory limits (0.1597ms)
+✔ only the fixed six-unit M01 squad can leave at the start (1.1047ms)
+✔ automatic dispatch resolves threshold deterministically and cannot settle early (0.9894ms)
+✔ automatic victory uses the shared unit power threshold and pays only once (0.4322ms)
+✔ dispatch rejects repeated unit types beyond the available inventory (0.3722ms)
+✔ first manual victory pays once, clears node and restores deployed units (0.1819ms)
+✔ duplicate, early or malformed settlement leaves persistent data unchanged (0.6098ms)
+✔ replaying a cleared node does not pay its first-clear reward again (0.6498ms)
+✔ repairing the workshop spends resources atomically and produces after completion (0.4881ms)
+✔ repairing the training centre unlocks bridge and reserves one train slot (0.4535ms)
+✔ collecting stored workshop alloy pays once and caps production at capacity (0.2785ms)
+✔ 训练批次整批预扣，按单队耗时逐个入列，刷新可续训 (1.8ms)
+✔ 旧版单队训练存档没有 unitIds 和 count 时，仍按原截止时间只入列一次 (0.4175ms)
+✔ manual results must truthfully satisfy the node objective contract (0.5187ms)
+✔ restore abandons unfinished dispatches, preserving the previous checkpoint and training (0.604ms)
+✔ restore rejects corrupt or inconsistent save data instead of mutating it (1.1336ms)
+✔ canonical campaign path reaches M03 without any workshop production (0.5667ms)
+✔ tactical settlement accepts a one-frame clock difference and rejects impossible future results (0.2417ms)
+✔ workshop produces from the repair deadline even when offline, preserving sub-unit time (0.4328ms)
+✔ reserved training uses total inventory slots and is not included in recommendations (0.213ms)
+✔ architecture helpers do not alias the saved state and failed work costs nothing (0.2495ms)
+✔ repair cannot be charged twice when its deadline has passed but no tick has run (0.3362ms)
+✔ training cannot consume the workshop repair budget; shortages never charge either currency (1.1401ms)
+✔ training reaches HQ inventory cap without reusing a completed unit id (0.4651ms)
+✔ A01 plus completed HQ2 opens M03, with only ten deployable slots for sixteen units (0.5985ms)
+✔ restore preserves a valid in-flight checkpoint only long enough to return units (0.1947ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 701.5544

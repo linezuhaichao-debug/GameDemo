@@ -1,0 +1,39 @@
+{
+  "browser": "159.0.8154.113",
+  "time": "2026-12-30T09:55:31.378Z",
+  "samples": [
+    {
+      "path": "index",
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "order": 1,
+      "readyMs": 121,
+      "frameCount": 185,
+      "avgFps": 59.7,
+      "p95Ms": 16.8,
+      "slowFrames": 0,
+      "slowMs": []
+    },
+    {
+      "path": "index",
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "order": 2,
+      "readyMs": 102,
+      "frameCount": 185,
+      "avgFps": 59.7,
+      "p95Ms": 16.8,
+      "slowFrames": 0,
+      "slowMs": []
+    },
+    {
+      "path": "feed",
+      "sha256": "1070f680b5ca2abe0afaecfcc9db5380d6f9f957db18d47f69fdb6cd6157eafa",
+      "order": 3,
+      "readyMs": 89,
+      "frameCount": 186,
+      "avgFps": 60,
+      "p95Ms": 16.8,
+      "slowFrames": 0,
+      "slowMs": []
+    }
+  ]
+}

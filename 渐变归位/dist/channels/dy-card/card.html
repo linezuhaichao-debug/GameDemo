@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#88d9fc">
+<title>渐变归位 · 轻量卡片</title>
+<link rel="stylesheet" href="./game.css">
+</head>
+<body data-entry="card">
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="tile1" x2="0" y2="1"><stop stop-color="#fff36e"/><stop offset="1" stop-color="#ff9052"/></linearGradient>
+    <linearGradient id="tile2" x2=".6" y2="1"><stop stop-color="#ff929b"/><stop offset="1" stop-color="#c354ec"/></linearGradient>
+    <linearGradient id="tile3" x1=".4" x2=".75" y2="1"><stop stop-color="#9af7fc"/><stop offset=".5" stop-color="#46c0ff"/><stop offset="1" stop-color="#7074f5"/></linearGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffd546"/><stop offset="1" stop-color="#ff7442"/></linearGradient>
+    <linearGradient id="candy" x2=".15" y2="1"><stop stop-color="#ffb12c"/><stop offset=".47" stop-color="#ff8142"/><stop offset="1" stop-color="#ff5857"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 50 46">
+      <g stroke="white" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="5" y="6" width="24" height="33" rx="6" fill="url(#tile1)" transform="rotate(-21 17 23)"/>
+      <rect x="13" y="4" width="24" height="34" rx="6" fill="url(#tile2)" transform="rotate(-4 25 21)"/>
+      <rect x="20" y="8" width="25" height="34" rx="6" fill="url(#tile3)" transform="rotate(16 33 25)"/>
+      </g>
+      <path fill="white" d="M34 15Q34 24 42 26Q33 25 31 34Q31 25 23 23Q32 24 34 15Z"/>
+    </symbol>
+    <symbol id="note" viewBox="0 0 32 32"><path fill="currentColor" d="M10 9q0-3 3-3.6L25 3q3-.5 3 2v15c0 6-10 8-11 3.2-.8-4 4.4-6.3 7.1-5.6v-8L14 12v11.7c0 6.3-10.2 7.9-11 3.2-1-4.5 4-6.2 7-5.7Z"/></symbol>
+    <symbol id="speaker" viewBox="0 0 32 32"><path fill="currentColor" d="M3 13q0-3 3-3h4l6-5q3-2 3 1v20q0 3-3 1l-6-5H6q-3 0-3-3Z"/><path d="M22.5 11Q26 16 22.5 21M26 7Q33 16 26 25" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+    <symbol id="swap" viewBox="0 0 32 32"><path d="M5 10H26L20 4M27 22H6L12 28" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.2" fill="none"/></symbol>
+    <symbol id="replay" viewBox="0 0 32 32"><path d="M6.5 12A11 11 0 1 1 6 21M5 5V13L13 12.5" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.9" fill="none"/></symbol>
+    <symbol id="pattern" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
+      <rect x="3" y="3" width="26" height="26" rx="7"/><path d="M4 16 16 4M5 24 24 5M15 28 28 15"/></g>
+    </symbol>
+    <symbol id="sunset" viewBox="0 0 40 36">
+      <circle cx="20" cy="20" r="12" fill="url(#sun)"/>
+      <path stroke="#ffad32" d="M20 2v2M7 7l2 2M33 7l-2 2M2 19h2M36 19h2" stroke-width="3" stroke-linecap="round"/>
+      <path fill="#fff" d="M1 23Q10 18 20 22T39 22V35H1Z"/>
+      <path fill="none" stroke="#45b3ef" stroke-width="3.3" stroke-linecap="round" d="M3 26Q10 22 20 26T37 25M10 32Q15 30 21 32T30 32"/>
+    </symbol>
+    <symbol id="point" viewBox="0 0 36 36">
+      <g stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 19Q4 10 12 5T26 9M14 24 11 15Q11 11 15 12L19 20Q20 16 23 18Q25 15 28 17Q33 15 34 24Q34 29 30 32H19Q16 32 9 26Q4 21 9 21Z"/></g>
+    </symbol>
+    <symbol id="twinkle" viewBox="0 0 36 42"><path d="M18 3Q21 18 33 21Q21 24 18 39Q15 24 3 21Q15 18 18 3Z" stroke="#fff" stroke-linejoin="round" stroke-width="4" fill="#ffd54b"/></symbol>
+    <symbol id="save" viewBox="0 0 32 32"><path d="M16 4V21M9 14L16 21L23 14M4 22V26Q4 28 6 28H26Q28 28 28 26V22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="helpIcon" viewBox="0 0 32 32">
+      <path d="M9 10a7 6.5 0 1 1 11 5c-3 2-4 2-4 5" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" fill="none"/>
+      <circle cx="16" cy="26.5" r="2.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="gear" viewBox="0 0 32 32">
+      <g fill="currentColor"><path d="M13 2h6l1.2 3.5 2.6 1.2 3.6-1.2 4 6-3 3v3l3 3-4 6-3.6-1.2-2.6 1.2L19 30h-6l-1.2-3.5-2.6-1.2-3.6 1.2-4-6 3-3v-3l-3-3 4-6 3.6 1.2 2.6-1.2Z"/></g>
+      <circle cx="16" cy="16" r="5" fill="white"/>
+    </symbol>
+    <symbol id="cross" viewBox="0 0 28 28"><path d="M7 7l14 14M7 21 21 7" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></symbol>
+    <symbol id="prev" viewBox="0 0 28 28"><path d="M17 5 8 14l9 9" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="arrow" viewBox="0 0 28 28"><path d="M5 14h18M15 5l9 9-9 9" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="levelsIcon" viewBox="0 0 48 48">
+      <path fill="#6b62d9" d="M2 14q0-3 4-4L18 5l13 5 10-4q5-2 5 4v24q0 4-3 5l-12 5-13-5-11 4q-5 2-5-4Z"/>
+      <path fill="#8fcaf9" d="M4 14l13-5v26L4 40Z"/><path fill="#9682f6" d="M17 9l14 5v26l-14-5Z"/><path fill="#b1e9ff" d="M31 14l13-5v25l-13 6Z"/>
+      <path stroke="white" stroke-dasharray="3 4" stroke-width="3" fill="none" d="M9 32q8-14 15-5t11-7"/>
+      <path fill="#ff6b51" stroke="#fff" stroke-width="2" d="M34 26Q23 16 24 11a10 10 0 1 1 20 0q0 5-10 15"/><circle cx="34" cy="11" r="4" fill="white"/>
+    </symbol>
+    <symbol id="calendar" viewBox="0 0 48 48">
+      <rect x="4" y="7" width="40" height="38" rx="9" fill="#d36454"/><rect x="4" y="6" width="40" height="35" rx="8" fill="#ff8c55"/>
+      <rect x="6" y="17" width="36" height="24" rx="5" fill="#fff7d8"/>
+      <path d="M15 4v7M33 4v7" stroke="#5168ae" stroke-width="6" stroke-linecap="round"/>
+      <path fill="#ff9c27" d="m24 18 3.5 6.4 7.5 1-5.4 5.2 1.3 7.4-6.9-3.6-6.9 3.6 1.3-7.4-5.4-5.2 7.5-1Z"/>
+    </symbol>
+    <symbol id="book" viewBox="0 0 48 48">
+      <g transform="rotate(-9 24 24)"><rect x="5" y="4" width="38" height="41" rx="7" fill="#147c9a"/><rect x="8" y="6" width="34" height="36" rx="6" fill="#e0ffff"/>
+      <rect x="5" y="3" width="38" height="36" rx="6" fill="#2fc2bd"/><path stroke="#1b9ea6" stroke-width="3" d="M13 3v36"/>
+      <rect x="17" y="9" width="21" height="23" rx="4" fill="#edfff8"/><circle cx="31" cy="15" r="4" fill="#ffc445"/><path d="m18 26 6-9 6 7 3-3 4 4v5H18Z" fill="#42c4ec"/></g>
+    </symbol>
+    <symbol id="cup" viewBox="0 0 48 48">
+      <path stroke="#ef8f29" d="M12 10H4q0 15 13 15M36 10h8q0 15-13 15M24 26v12" stroke-width="5" fill="none" stroke-linejoin="round"/>
+      <rect x="12" y="37" width="24" height="7" rx="3" fill="#e48539"/>
+      <path fill="url(#sun)" d="M9 6h30v10c0 25-30 25-30 0Z"/><rect x="8" y="4" width="32" height="5" fill="#ffce4d" rx="2"/>
+      <path d="m24 10 2.7 5 5.5 1-4 4 .9 5.6-5.1-2.7-5 2.7.9-5.6-4.1-4 5.5-1Z" fill="#fff8d9"/>
+    </symbol>
+    <symbol id="send" viewBox="0 0 32 32">
+      <path d="M5 15 28 4l-6 24-8-8-5 4 1-7Z" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/><path d="M10 18 27 5" stroke="currentColor" stroke-width="3"/>
+    </symbol>
+    <symbol id="padlock" viewBox="0 0 32 32">
+      <path d="M9 15V10a7 7 0 1 1 14 0v5" stroke="currentColor" stroke-width="4" fill="none"/><rect x="5" y="13" rx="4" width="22" height="16" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+<div class="sea"></div>
+<div class="safe">
+  <header>
+    <div class="brand"><svg><use href="#logo"/></svg>渐变归位</div>
+    <div class="sound">
+      <button id="help" class="round" aria-label="玩法教学"><svg><use href="#helpIcon"/></svg></button>
+      <button id="settings" class="round" aria-label="游戏设置"><svg><use href="#gear"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div class="play">
+      <div class="intro">
+        <h1><svg class="star left"><use href="#twinkle"/></svg><span id="before">有</span><strong id="amount">3</strong><span id="after">块放错了！</span><svg class="star right"><use href="#twinkle"/></svg></h1>
+        <p><svg><use href="#point"/></svg><span id="hint" role="status">点选两块，交换位置</span></p>
+      </div>
+      <section class="card" aria-label="橘子海渐变色卡">
+        <div class="ribbon">
+          <div class="theme"><svg id="sunIcon"><use href="#sunset"/></svg><i id="swatch"></i><span id="themeName"></span><span id="levelName"></span></div>
+          <div class="steps"><svg><use href="#swap"/></svg><b id="moves">0</b>步</div>
+        </div>
+        <div id="board" role="group" aria-label="三列四行，四角固定">
+          <div id="art"></div>
+          <div id="targets"></div>
+        </div>
+        <div class="caption" id="lesson"><span id="explain"></span><button id="skip">跳过教学</button></div>
+        <div class="caption" id="tools" hidden>
+          <button id="reset"><svg><use href="#replay"/></svg>重玩</button>
+          <span id="best"></span>
+          <button id="texture" aria-label="纹理辅助" aria-pressed="false"><svg><use href="#pattern"/></svg>纹理<i></i></button>
+        </div>
+      </section>
+      <button class="pill primary" id="goFull" hidden>挑战完整版</button>
+      <p id="trialAlert" role="status" hidden></p>
+      <nav>
+        <button id="levels"><svg><use href="#levelsIcon"/></svg>选关</button>
+        <button id="daily"><svg><use href="#calendar"/></svg>每日挑战</button>
+        <button id="gallery"><svg><use href="#book"/></svg>图鉴</button>
+        <button id="stats"><svg><use href="#cup"/></svg>个人纪录</button>
+      </nav>
+    </div>
+  </main>
+</div>
+<canvas id="light" aria-hidden="true"></canvas>
+<dialog id="result" aria-label="挑战成绩">
+  <div class="print">
+    <canvas id="poster" width="900" height="1260" role="img" tabindex="-1" autofocus></canvas>
+    <p id="winInfo"></p>
+    <div class="finish-actions">
+      <button class="pill" id="share"><svg><use href="#send"/></svg>分享色卡</button>
+      <button class="pill primary" id="next"></button>
+    </div>
+    <div class="extras">
+      <button id="again"><svg><use href="#replay"/></svg>再玩一次</button>
+      <button id="collection"><svg><use href="#book"/></svg>查看图鉴</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <div class="sheet">
+    <div class="sheetHead">
+      <button id="back" aria-label="返回" hidden><svg><use href="#prev"/></svg></button>
+      <h2 id="panelTitle"></h2>
+      <button id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+    </div>
+    <div id="content"></div>
+  </div>
+</dialog>
+<script src="./game.js"></script>
+<!--
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+</body>
+</html>

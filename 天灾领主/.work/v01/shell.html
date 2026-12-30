@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>天灾领主 · 晨曦谷</title><style>@@css</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1C11 0 13 9 21 4v11c-8 5-10-4-16 0" fill="currentColor"/></symbol>
+<symbol id="swords" viewBox="0 0 24 24"><path d="M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 4 4M14 8l3-4 4-1-1 4-4 4M8 13l-4 4 3 3 4-4M3 14l7 7M6 18l-4 4"/></symbol>
+<symbol id="snow" viewBox="0 0 24 24"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11M2.5 17.5l19-11M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h3v14H6zm9 0h3v14h-3z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="m10 2-.7 2.3-2.1 1.2-2.5-.3-2 3.5 1.6 2v2.6l-1.6 2 2 3.5 2.5-.3 2.1 1.2L10 22h4l.7-2.3 2.1-1.2 2.5.3 2-3.5-1.6-2v-2.6l1.6-2-2-3.5-2.5.3-2.1-1.2L14 2z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="crown" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7l5 4 4-7 4 7 5-4-2 10H5zm3 13h12"/></symbol>
+</defs></svg>
+<canvas id="world" aria-label="晨曦谷三维城镇，拖动平移，滚轮缩放"></canvas><div id="shade"></div><div id="marks"></div>
+<header>
+<button id="lord" class="trim" data-act="castle"><i class="face"></i><div><h1>天灾领主</h1><span>晨曦谷 <b id="level">Lv.1</b></span></div></button>
+<div class="trim" id="stock"></div>
+<div id="controls"><button data-act="pause" class="round" title="暂停 / 继续（P）" aria-label="暂停或继续"></button><button data-act="speed" class="round" title="切换速度">1×</button><button data-act="options" class="round" title="玩法与设置" aria-label="玩法与设置"><svg><use href="#gear"/></svg></button></div>
+</header>
+<button class="trim" id="goal" data-act="quest"><div><svg><use href="#flag"/></svg><strong>城主手令</strong><small id="step"></small></div><div><span id="objective"></span><svg><use href="#next"/></svg></div><span id="progress"><i></i></span></button>
+<aside id="weather" class="trim">
+<button id="forecast" data-act="forecast"><div id="week"></div><div id="storm"></div><div id="timer"></div></button>
+<button class="fight" id="start" data-act="start"></button>
+</aside>
+<div id="zoom" class="trim"><button data-act="in" title="放大"><svg><use href="#plus"/></svg></button><button data-act="out" title="缩小"><svg><use href="#minus"/></svg></button><button data-act="focus" title="回到城堡"><svg><use href="#aim"/></svg></button></div>
+<div id="toast" role="status"></div><div id="central" hidden></div>
+<div id="tip" class="trim" hidden></div>
+<footer><nav id="social"></nav><div id="build" class="trim"></div><button class="craftButton" id="builder" data-act="builder"><span><svg viewBox="0 0 32 32"><path fill="currentColor" stroke-width="1" d="M4 25 18 11l4 4L8 29zM10 8l5-4q6-2 11 4l5 5-6 6-4-4 1-2-6-6zm-6 4 6-6 3 3-6 6z"/></svg></span><b>建造</b></button><nav id="military"></nav></footer>
+<div id="battle" class="trim" hidden></div>
+<div id="veil" hidden><section id="card" class="trim" role="dialog" aria-modal="true" aria-labelledby="panelname"></section></div>
+<script>const images=@@icons;</script><script>@@code</script></body></html>

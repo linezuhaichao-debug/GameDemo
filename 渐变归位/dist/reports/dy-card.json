@@ -1,0 +1,28 @@
+{
+  "id": "dy-card",
+  "name": "抖音兴趣卡",
+  "layout": "split",
+  "status": "接入模板，官方宿主未验证",
+  "files": {
+    "game.js": {
+      "bytes": 1099272,
+      "gzip": 564437,
+      "sha256": "6df7e898cce5cc74a8ee264b5b5c1dfcdae149d3c18430d62e9f6825c2621b36"
+    },
+    "game.css": {
+      "bytes": 304234,
+      "gzip": 219196,
+      "sha256": "e4a154d88ec65382ba8f9e471502278f3d8069e5a3aefc845a433de56aae833e"
+    },
+    "index.html": {
+      "bytes": 16361,
+      "gzip": 5906,
+      "sha256": "54de44be9b7a74c5e85e07456470bb340896694a7544555ef8729231236786c0"
+    },
+    "card.html": {
+      "bytes": 16364,
+      "gzip": 5917,
+      "sha256": "ca184a79256de80805fea400ca7b64ba1f59959e639d9520b37324120d16eb27"
+    }
+  }
+}

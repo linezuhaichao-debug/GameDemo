@@ -1,0 +1,23 @@
+{
+  "id": "web",
+  "name": "通用浏览器",
+  "layout": "inline",
+  "status": "本地浏览器",
+  "files": {
+    "index.html": {
+      "bytes": 1419821,
+      "gzip": 788756,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b"
+    },
+    "feed.html": {
+      "bytes": 1419827,
+      "gzip": 788763,
+      "sha256": "1070f680b5ca2abe0afaecfcc9db5380d6f9f957db18d47f69fdb6cd6157eafa"
+    },
+    "card.html": {
+      "bytes": 1419824,
+      "gzip": 788762,
+      "sha256": "28bba1999867f9ea555ae4ab10b20c8b8c7eac21eed0c73d5a5c9c8d1bc84930"
+    }
+  }
+}

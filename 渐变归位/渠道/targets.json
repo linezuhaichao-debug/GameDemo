@@ -1,0 +1,55 @@
+[
+  {
+    "id": "web",
+    "name": "通用浏览器",
+    "entries": [
+      "full",
+      "feed",
+      "card"
+    ],
+    "layout": "inline"
+  },
+  {
+    "id": "dy-card",
+    "name": "抖音兴趣卡",
+    "entries": [
+      "full",
+      "card"
+    ],
+    "layout": "split"
+  },
+  {
+    "id": "red-tool",
+    "name": "小红书小工具",
+    "entries": [
+      "full"
+    ],
+    "layout": "split"
+  },
+  {
+    "id": "dy-station",
+    "name": "抖音小站",
+    "entries": [
+      "full",
+      "feed"
+    ],
+    "layout": "split"
+  },
+  {
+    "id": "tap-play",
+    "name": "TapTap Play",
+    "entries": [
+      "full",
+      "feed"
+    ],
+    "layout": "split"
+  },
+  {
+    "id": "bili-toy",
+    "name": "Bilibili Toy",
+    "entries": [
+      "full"
+    ],
+    "layout": "split"
+  }
+]

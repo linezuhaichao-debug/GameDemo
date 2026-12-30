@@ -1,0 +1,126 @@
+{
+  "width": 320,
+  "height": 568,
+  "mode": "touch",
+  "quality": "low",
+  "entry": "file:",
+  "gameHash": "957363909e60cdc9b5ac6efb0a0d1641ae04fa79cdc8a001bfb794c553063078",
+  "full": true,
+  "edges": true,
+  "chrome": "159.0.8154.113",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002582) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 737,
+  "routeSeconds": 185,
+  "wallSeconds": 200,
+  "reports": [
+    {
+      "mission": "DEPOT",
+      "seconds": 28.433333333333334,
+      "stars": 3,
+      "wallet": {
+        "alloy": 130,
+        "energy": 80
+      },
+      "original": 6,
+      "survivors": 6
+    },
+    {
+      "mission": "BRIDGE",
+      "seconds": 41.56666666666666,
+      "stars": 3,
+      "wallet": {
+        "alloy": 120,
+        "energy": 90
+      },
+      "original": 8,
+      "survivors": 8
+    },
+    {
+      "mission": "RAILYARD",
+      "seconds": 10,
+      "stars": 3,
+      "wallet": {
+        "alloy": 200,
+        "energy": 130
+      },
+      "original": 8,
+      "survivors": 8
+    },
+    {
+      "mission": "PORT",
+      "seconds": 57.36666666666667,
+      "stars": 3,
+      "wallet": {
+        "alloy": 180,
+        "energy": 135
+      },
+      "original": 10,
+      "survivors": 8
+    }
+  ],
+  "batchCheck": {
+    "pendingBeforeReload": 2,
+    "ids": [
+      "u11",
+      "u12",
+      "u13"
+    ],
+    "paidWallet": {
+      "alloy": 135,
+      "energy": 120
+    },
+    "finalWallet": {
+      "alloy": 135,
+      "energy": 120
+    },
+    "available": 13
+  },
+  "legacyCheck": {
+    "type": "scout",
+    "unitId": "u8",
+    "units": 8,
+    "wallet": {
+      "alloy": 10,
+      "energy": 35
+    },
+    "reloads": 1
+  },
+  "stats": {
+    "M01": {
+      "windows": 21,
+      "min": 24.4,
+      "median": 60,
+      "maxCalls": 33,
+      "maxTriangles": 84296
+    },
+    "city": {
+      "windows": 11,
+      "min": 60,
+      "median": 60,
+      "maxCalls": 32,
+      "maxTriangles": 36142
+    },
+    "region": {
+      "windows": 5,
+      "min": 59.3,
+      "median": 60,
+      "maxCalls": 39,
+      "maxTriangles": 57060
+    },
+    "M02": {
+      "windows": 29,
+      "min": 60,
+      "median": 60,
+      "maxCalls": 34,
+      "maxTriangles": 78538
+    },
+    "M03": {
+      "windows": 39,
+      "min": 60,
+      "median": 60,
+      "maxCalls": 34,
+      "maxTriangles": 61146
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#101f32">
+  <link rel="icon" href="data:,">
+  <title>像素战团 · 微缩战场</title>
+</head>
+<body>
+<main id="app" data-mode="select">
+  <canvas id="battlefield" aria-label="微缩战场：点空地移动，点敌军集火，拖动查看地图"></canvas>
+  <div class="vignette"></div>
+  <canvas id="marks" aria-hidden="true"></canvas>
+  <section id="select" aria-label="选择关卡">
+    <div class="logo"><canvas id="wordmark" role="img" aria-label="像素战团"></canvas><div class="subtitle"><i></i>PIXEL BRIGADE<i></i></div></div>
+    <div id="selector" class="plate">
+      <div class="selectline"><b>选择战场</b><i></i><span id="difficulty"></span></div>
+      <nav id="levels" aria-label="关卡"></nav>
+      <button id="launch" class="action"><i class="chevrons"></i>开始行动<i class="chevrons"></i></button>
+    </div>
+  </section>
+  <section id="hud" hidden>
+    <header>
+      <div class="stats plate"><span data-art="helmet"></span><strong id="count"></strong><div></div><span data-art="box"></span><strong id="supply"></strong></div>
+      <button id="pause" class="plate square" aria-label="暂停"><span data-art="pause"></span></button>
+    </header>
+    <div class="mission plate"><b id="location"></b><span id="objective"></span></div>
+    <div id="toast" role="status" hidden></div>
+    <footer>
+      <aside id="hint"></aside>
+      <div class="orders">
+        <button id="follow" class="square plate" aria-label="回到部队"><span data-art="scope"></span></button>
+        <button id="reinforce" class="action"><span data-art="troop"></span><span class="reinforce-copy">呼叫增援<small id="manifest"></small></span><span class="price"><span data-art="box"></span><b id="price"></b></span></button>
+      </div>
+    </footer>
+  </section>
+  <button id="sound" class="square plate" aria-label="音效开关" aria-pressed="true"><span data-art="speaker"></span></button>
+  <section id="modal" role="dialog" aria-labelledby="result" hidden>
+    <article class="plate">
+      <div id="ribbon"></div><h1 id="result"></h1><p id="info"></p>
+      <div id="report"></div>
+      <button class="action" id="primary"></button><button class="secondary" id="restart">重新开始</button><button class="secondary" id="back">返回选关</button>
+    </article>
+  </section>
+  <div id="fatal" hidden><strong>无法显示 3D 战场</strong><p id="why"></p><button onclick="location.reload()">重新加载</button></div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "width": 1280,
+  "height": 800,
+  "mode": "mouse",
+  "quality": "auto",
+  "chrome": "159.0.8154.113",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002582) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 684,
+  "wallSeconds": 7,
+  "reports": [],
+  "stats": {
+    "M01": {
+      "windows": 2,
+      "min": 25.1,
+      "median": 60,
+      "maxCalls": 24,
+      "maxTriangles": 81434
+    }
+  },
+  "errors": []
+}

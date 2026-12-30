@@ -1,0 +1,27 @@
+{
+  "time": "2026-12-30T09:55:31.832Z",
+  "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+  "cases": [
+    {
+      "method": "webgl2",
+      "cells": 30,
+      "toggles": 6,
+      "swaps": 12,
+      "resize": true,
+      "reload": true,
+      "loss": true,
+      "errors": []
+    },
+    {
+      "method": "canvas2d",
+      "cells": 30,
+      "toggles": 6,
+      "swaps": 12,
+      "resize": true,
+      "reload": true,
+      "loss": null,
+      "errors": []
+    }
+  ],
+  "browser": "159.0.8154.113"
+}

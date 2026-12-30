@@ -1,0 +1,25 @@
+{
+  "width": 1280,
+  "height": 800,
+  "mode": "mouse",
+  "quality": "auto",
+  "entry": "file:",
+  "gameHash": "957363909e60cdc9b5ac6efb0a0d1641ae04fa79cdc8a001bfb794c553063078",
+  "full": false,
+  "edges": true,
+  "chrome": "159.0.8154.113",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002582) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 697,
+  "wallSeconds": 7,
+  "reports": [],
+  "stats": {
+    "M01": {
+      "windows": 2,
+      "min": 20.6,
+      "median": 60,
+      "maxCalls": 24,
+      "maxTriangles": 81434
+    }
+  },
+  "errors": []
+}

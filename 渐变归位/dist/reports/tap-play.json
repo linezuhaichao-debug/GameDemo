@@ -1,0 +1,28 @@
+{
+  "id": "tap-play",
+  "name": "TapTap Play",
+  "layout": "split",
+  "status": "接入模板，官方宿主未验证",
+  "files": {
+    "game.js": {
+      "bytes": 1099273,
+      "gzip": 564438,
+      "sha256": "96dce4e2ad9f5d5064da8efe37d4f8d79ed6951487196b8b90213516c72104aa"
+    },
+    "game.css": {
+      "bytes": 304234,
+      "gzip": 219196,
+      "sha256": "e4a154d88ec65382ba8f9e471502278f3d8069e5a3aefc845a433de56aae833e"
+    },
+    "index.html": {
+      "bytes": 16361,
+      "gzip": 5906,
+      "sha256": "54de44be9b7a74c5e85e07456470bb340896694a7544555ef8729231236786c0"
+    },
+    "feed.html": {
+      "bytes": 16367,
+      "gzip": 5920,
+      "sha256": "41c5d8d41f29ecb71899864bcfdb1849be355fa20f682d1a4d9e299fada16018"
+    }
+  }
+}
