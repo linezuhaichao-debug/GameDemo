@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天灾领主 · 手机竖屏试玩</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#132537;overflow:hidden;color:#fceaca;font:14px "Microsoft YaHei",system-ui,sans-serif;display:grid;place-items:center;width:100vw;height:100dvh}
+body:before,body:after{content:"";position:absolute;inset:-14px;z-index:-1}
+body:before{background:center / cover url("assets/valley.jpg");filter:blur(7px) saturate(.8)}
+body:after{background:radial-gradient(ellipse at center,#07142664,#071827c2 86%)}
+main{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--size));padding:8px;background:linear-gradient(120deg,#5e6770,#1a1f26 12%,#0c1019 70%,#38404d);border-radius:34px;box-shadow:0 0 0 1px #030811,0 0 0 2px #efce9699,0 21px 52px #03101dd9}
+iframe{border:0;outline:2px solid #050913;border-radius:26px;display:block;background:#1b3047}
+aside{position:absolute;bottom:30px;left:30px;display:flex;gap:11px;align-items:center;text-shadow:1px 2px 3px #0d1a22;letter-spacing:1px;font-size:13px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5}
+nav{position:absolute;right:30px;top:30px;display:flex;gap:5px;background:#0e1c2cd6;border:1px solid #e6cc9347;border-radius:12px;padding:5px}
+button,a{cursor:pointer;color:#e8e4d7;background:none;border:0;border-radius:7px;text-decoration:none;font:inherit;font-size:13px;padding:9px 14px;letter-spacing:1px}
+button:hover,a:hover{background:#394552}
+button[aria-pressed="true"]{background:linear-gradient(160deg,#ffe3a2,#e9b568);color:#35251a;font-weight:bold}
+@media(max-width:1000px){nav,aside{display:none}}
+</style>
+</head>
+<body>
+<main><iframe src="../天灾领主-3D试玩.html" width="390" height="844" title="晨曦谷试玩"></iframe></main>
+<nav aria-label="屏幕尺寸"><button data-preset="360,740" aria-pressed="false">小屏</button><button data-preset="390,844" aria-pressed="true">标准</button><button data-preset="430,932" aria-pressed="false">大屏</button><a href="../天灾领主-3D试玩.html">全窗口 ↗</a></nav>
+<aside><svg viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 6v4"/></svg>拖动平移　·　滚轮缩放</aside>
+<script>
+const frame=document.querySelector("iframe")
+const fit=()=>document.documentElement.style.setProperty("--size",Math.min((innerHeight-35)/(Number(frame.height)+16),(innerWidth-20)/(Number(frame.width)+16)))
+for(const btn of document.querySelectorAll('button'))btn.onclick=()=>{
+ for(const item of document.querySelectorAll("button"))item.setAttribute("aria-pressed",item===btn)
+ const [w,h]=btn.dataset.preset.split(",")
+ frame.width=w;frame.height=h;fit()
+}
+if(innerWidth<701)location.replace(frame.src)
+addEventListener('resize',fit)
+fit()
+</script>
+</body></html>

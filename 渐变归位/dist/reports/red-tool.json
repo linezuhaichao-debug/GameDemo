@@ -1,0 +1,23 @@
+{
+  "id": "red-tool",
+  "name": "小红书小工具",
+  "layout": "split",
+  "status": "接入模板，官方宿主未验证",
+  "files": {
+    "game.js": {
+      "bytes": 1099273,
+      "gzip": 564438,
+      "sha256": "c7626b84259a973d9f0b4d6c0c260f7cf593ccf564540b26c55675f9d6e115ed"
+    },
+    "game.css": {
+      "bytes": 304234,
+      "gzip": 219196,
+      "sha256": "e4a154d88ec65382ba8f9e471502278f3d8069e5a3aefc845a433de56aae833e"
+    },
+    "index.html": {
+      "bytes": 16361,
+      "gzip": 5906,
+      "sha256": "54de44be9b7a74c5e85e07456470bb340896694a7544555ef8729231236786c0"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict')
+;(async()=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'galehold-'))
+ const file=path.join(tmp,'手机竖屏版.html')
+ fs.copyFileSync('天灾领主-手机竖屏版.html',file)
+ const b=await chromium.launch({channel:'chrome',headless:true})
+ try{
+ for(const [width,height,mob] of [[390,844,true],[1440,900,false],[320,568,true]]){
+ const ctx=await b.newContext({viewport:{width,height},deviceScaleFactor:1,hasTouch:mob,isMobile:mob,offline:true})
+ const p=await ctx.newPage(),err=[],requests=[]
+ p.setDefaultTimeout(4800)
+ p.on('pageerror',e=>{err.push(e.message);console.log(e.message)})
+ p.on('request',r=>requests.push(r.url().slice(0,130)))
+ await p.goto(require('node:url').pathToFileURL(file).href)
+ const ref=p.frameLocator('iframe')
+ const tap=async sel=>ref.locator(sel)[mob?'tap':'click']()
+ const act=id=>tap('[data-act="'+id+'"]')
+ const shot=async name=>{await p.waitForTimeout(200);await p.screenshot({path:'.work/'+name+width+'.jpg',quality:90})}
+ await ref.locator('footer .orb').first().waitFor()
+ const measure=async()=>p.locator('iframe').evaluate(f=>({x:f.getBoundingClientRect().x,y:f.getBoundingClientRect().y,width:f.getBoundingClientRect().width,height:f.getBoundingClientRect().height,innerW:f.contentWindow.innerWidth,innerH:f.contentWindow.innerHeight,save:!!f.contentWindow.localStorage.getItem('scourge.lords.three.demo.v2')}))
+ const rect=await measure()
+ console.log(width,height,rect)
+ assert.ok(rect.innerH>rect.innerW&&rect.innerW<=430&&rect.x>-.1&&rect.y>-.1)
+ assert.ok(rect.save)
+ await shot('phone')
+ await act('tavern');await act('draw');await act('close')
+ await act('forge');await act('core:1');await act('core:2');await shot('stock9-');await act('make');await act('close')
+ await act('heroes');await act('slot:0');await act('wear:0')
+ await shot('play')
+ await p.reload();await ref.locator('footer .orb').first().waitFor()
+ const state=await p.locator('iframe').evaluate(f=>JSON.parse(f.contentWindow.localStorage.getItem('scourge.lords.three.demo.v2')))
+ assert.equal(state.heroes.length,1);assert.equal(state.equipment[state.heroes[0]][0],0)
+ await p.setViewportSize({width:844,height:390});await p.waitForTimeout(250)
+ const rotated=await measure();assert.ok(rotated.width<rotated.height&&rotated.y>-.1)
+ await p.setViewportSize({width,height});await p.waitForTimeout(300)
+ await act('options');await act('confirm');await act('reset');await p.waitForTimeout(500)
+ await ref.locator('footer .orb').first().waitFor()
+ assert.equal(await p.locator('iframe').evaluate(f=>JSON.parse(f.contentWindow.localStorage.getItem('scourge.lords.three.demo.v2')).heroes.length),0)
+ assert.equal(requests.filter(url=>!url.startsWith('file:')).length,0)
+ assert.deepEqual(err,[])
+ console.log('offline interactions, reload, rotate, reset passed',requests)
+ await ctx.close()
+ }
+ }finally{await b.close();fs.unlinkSync(file);fs.rmdirSync(tmp)}
+})().catch(e=>{console.error(e);process.exitCode=1})
+

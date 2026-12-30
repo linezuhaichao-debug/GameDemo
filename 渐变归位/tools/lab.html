@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>渐变归位 · 本地联调</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f6fc;color:#20385f;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1120px;margin:auto;padding:24px 26px}
+h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:.02em}h2{font-size:16px}
+header,.row,.switch,label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin:0 0 22px}
+.mark{display:inline-block;background:linear-gradient(145deg,#ffd64c,#fc6fa4,#6b89ff);width:27px;height:27px;vertical-align:-5px;border-radius:8px;transform:rotate(-9deg);margin-right:11px}
+small,.muted{color:#536e94;font-size:13px}header span:last-child{color:#197356;background:#daf5ea;padding:5px 12px;border-radius:20px;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(420px,1.35fr) minmax(350px,1fr);gap:24px;align-items:start}
+.stage{background:radial-gradient(#9ebad63d 1px,transparent 1px) 0 0/13px 13px,#e3edfa;border:1px solid #d5e3f4;border-radius:22px;min-height:calc(100vh - 125px);padding:18px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
+#shell{position:relative;border-radius:18px;box-shadow:0 0 0 5px #fff,0 15px 36px #20396933;overflow:hidden}
+iframe{display:block;position:absolute;inset:0;border:0;transform-origin:0 0;background:white}
+#veil{position:absolute;inset:0;color:white;background:#1229558f;font-weight:700;display:grid;place-items:center;backdrop-filter:blur(4px)}
+[hidden]{display:none!important}
+.card{padding:22px;background:#fff;border:1px solid #dce7f5;border-radius:18px;box-shadow:0 3px 9px #29589307}
+.control{display:grid;gap:16px}
+button,select,input{font:inherit;cursor:pointer;color:#264578}
+button,select{border:1px solid #dae4f1;background:#f7fafe;border-radius:9px;padding:8px 12px;min-height:38px}
+select{font-size:14px;width:64%;padding:7px}
+.switch{gap:4px;margin:15px 0 18px;padding:4px;background:#edf3fa;border-radius:12px}
+.switch button{border:0;background:none;flex:1;white-space:nowrap}
+.switch button[aria-pressed=true]{font-weight:700;background:white;color:#2465d4;box-shadow:0 1px 6px #17346322}
+label{margin:12px 0;font-size:14px}
+.row label{gap:6px;justify-content:flex-start;margin:5px 0 12px}
+input{width:17px;height:17px;accent-color:#2e70e1}
+button:hover{border-color:#90b3e7;color:#135bcd}
+button:focus-visible,select:focus-visible{outline:3px solid #acd2ff}
+.button{background:#2469d4;color:white;border:0}.button:hover{color:white;background:#185aba}
+#log{padding:0;list-style:none;margin:14px 0 0;height:142px;overflow:auto;color:#335176;font-size:13px}
+#log li{border-top:1px solid #e9eff6;padding:6px 0}
+time{color:#6d86a6;margin-right:12px;font-variant-numeric:tabular-nums}
+.link{font-size:13px;color:#3972bf;background:none;border:0;padding:0;min-height:24px}
+.control>p{padding:0 6px}
+@media(max-width:850px){main{padding:14px}.layout{grid-template-columns:1fr;max-width:500px;margin:auto}.stage{min-height:0}header{max-width:500px;margin:0 auto 15px}h1{font-size:18px}.card{padding:16px}.switch button{padding:7px}.row{gap:5px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><i class="mark"></i>渐变归位 · 联调台</h1><span>本地模拟</span></header>
+<div class="layout">
+<section class="stage">
+ <div id="shell"><iframe title="游戏预览"></iframe><div id="veil" hidden>宿主已暂停</div></div>
+ <small id="dimensions"></small>
+</section>
+<aside class="control">
+  <section class="card">
+    <div class="row"><h2>试玩入口</h2><button class="link" id="reboot">重新加载</button></div>
+    <div class="switch">
+      <button data-entry="full">完整版</button><button data-entry="feed">推荐流</button><button data-entry="card">轻量卡片</button>
+    </div>
+    <label>视口尺寸<select id="size">
+      <option value="360x640">竖屏　360 × 640</option><option value="390x844">长屏　390 × 844</option>
+      <option value="320x568">小屏　320 × 568</option><option value="375x300">短卡　375 × 300</option>
+      <option value="768x1024">平板　768 × 1024</option>
+    </select></label>
+    <div class="row">
+      <label><input id="notch" type="checkbox">安全区</label>
+      <label><input id="paused" type="checkbox">暂停</label>
+      <label><input id="muted" type="checkbox">静音</label>
+    </div>
+    <label>存档方式<select id="store"><option value="memory">会话内保留</option><option value="denied">存储不可用</option></select></label>
+    <label>接口返回<select id="mode"><option value="normal">模拟接收</option><option value="cancelled">玩家取消</option><option value="failed">调用失败</option><option value="off">无分享与同步接口</option></select></label>
+    <p class="muted">切换入口、存档或接口时会重新加载游戏。在设置中可模拟同步通关纪录。</p>
+    <div class="row" style="margin-top:18px"><button id="clear">重置模拟数据</button><button class="button" id="resume">重新体验教学</button></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>事件记录</h2><button class="link" id="empty">清空记录</button></div>
+    <ol id="log" aria-live="polite"></ol>
+  </section>
+  <p class="muted">数据只留在联调台内存中，关闭即清除。保存、复制、同步和分享只记录调用，不访问相册、剪贴板或网络。原生宿主仍需独立验证。</p>
+</aside>
+</div>
+</main>
+<script>
+const source=new TextDecoder().decode(Uint8Array.from(atob('__GAME__'),v=>v.charCodeAt(0)))
+const $=id=>document.getElementById(id),frame=document.querySelector('iframe')
+let entry='full',callback,transfer,session=new Map(),cloud={},revision=0
+const log=text=>{
+  const item=document.createElement('li'),stamp=document.createElement('time')
+  stamp.textContent=new Date().toTimeString().slice(0,8)
+  item.append(stamp,text);$('log').prepend(item)
+  if($('log').children.length>40)$('log').lastChild.remove()
+}
+function environment(){
+  return {hidden:$('paused').checked,muted:$('muted').checked,
+    insets:$('notch').checked?{top:47,bottom:34,left:3,right:3}:{}}
+}
+function measure(){
+  const [w,h]=$('size').value.split('x').map(Number)
+  const zoom=Math.min(1,(document.querySelector('.stage').clientWidth-36)/w,Math.max(480,innerHeight-205)/h)
+  frame.width=w;frame.height=h;frame.style.transform='scale('+zoom+')'
+  $('shell').style.width=w*zoom+'px';$('shell').style.height=h*zoom+'px'
+  $('dimensions').textContent=w+' × '+h+'　·　显示比例 '+Math.round(zoom*100)+'%'
+}
+function show(next,handoff){
+  entry=next;transfer=handoff;callback=null
+  for(const el of document.querySelectorAll('[data-entry]'))el.setAttribute('aria-pressed',el.dataset.entry===entry)
+  $('veil').hidden=!$('paused').checked
+  measure()
+  frame.srcdoc=source.replace('data-entry="full"','data-entry="'+entry+'"')
+    .replace('<head>','<head><script>window.GradientHost=parent.makePort()<\/script>')
+}
+window.makePort=()=>{
+  const mode=$('mode').value,off=mode==='off'
+  function invoke(name){
+    log(name+' · '+({normal:'模拟接收',cancelled:'模拟取消',failed:'模拟失败',off:'不可用'})[mode])
+    if(mode==='failed')throw Error('模拟失败')
+    return mode==='cancelled'?'cancelled':'requested'
+  }
+  const port={
+    handoff:transfer,environment:environment(),
+    subscribe(fn){callback=fn;return ()=>{if(callback===fn)callback=null}},
+    ready(info){log(({card:'轻量卡片',full:'完整版',feed:'推荐流'})[info.entry]+'就绪 · '+info.level+' · '+info.renderer)},
+    storage:$('store').value==='denied'?false:{
+      getItem:key=>session.get(key)??null,
+      setItem(key,value){session.set(key,value)}
+    },
+    openFull({handoff}){
+      const result=invoke('打开完整版')
+      if(result==='requested'){
+        if($('size').value==='375x300')$('size').value='360x640'
+        show('full',handoff)
+      }
+      return result
+    }
+  }
+  if(!off)Object.assign(port,{
+    copy:()=>invoke('复制文案'),share:()=>invoke('分享图片'),save:()=>invoke('保存图片'),
+    cloud:{
+      read(){
+        if(invoke('读取模拟纪录')==='cancelled')throw Error()
+        return {version:1,revision:String(revision),records:structuredClone(cloud)}
+      },
+      write(data,expected){
+        if(invoke('写入模拟纪录')==='cancelled'||expected!==String(revision))return false
+        cloud=structuredClone(data.records);revision++;return true
+      }
+    }
+  })
+  return port
+}
+for(const el of document.querySelectorAll('[data-entry]'))el.onclick=()=>{
+  if(el.dataset.entry==='card')$('size').value='375x300'
+  else if($('size').value==='375x300')$('size').value='360x640'
+  show(el.dataset.entry)
+}
+for(const id of ['notch','paused','muted'])$(id).onchange=()=>{
+  $('veil').hidden=!$('paused').checked;callback?.(environment())
+  log($(id).parentNode.textContent+' · '+($(id).checked?'开':'关'))
+}
+$('size').onchange=measure
+window.addEventListener('resize',measure)
+$('mode').onchange=$('store').onchange=$('reboot').onclick=()=>show(entry)
+$('empty').onclick=()=>{$('log').replaceChildren()}
+$('clear').onclick=()=>{session.clear();cloud={};revision=0;log('已重置模拟数据');show(entry)}
+$('resume').onclick=()=>{
+  $('paused').checked=false
+  $('size').value='360x640'
+  session.clear();log('已重置本地模拟存档，保留模拟同步纪录')
+  show('full')
+}
+show('full')
+</script>
+</body></html>

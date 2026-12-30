@@ -1,0 +1,23 @@
+{
+  "id": "bili-toy",
+  "name": "Bilibili Toy",
+  "layout": "split",
+  "status": "接入模板，官方宿主未验证",
+  "files": {
+    "game.js": {
+      "bytes": 1099273,
+      "gzip": 564439,
+      "sha256": "8f0ed56ee0363d694c217e2dffbe128d4973475f9073dcfd42afb351f39a30b0"
+    },
+    "game.css": {
+      "bytes": 304234,
+      "gzip": 219196,
+      "sha256": "e4a154d88ec65382ba8f9e471502278f3d8069e5a3aefc845a433de56aae833e"
+    },
+    "index.html": {
+      "bytes": 16361,
+      "gzip": 5906,
+      "sha256": "54de44be9b7a74c5e85e07456470bb340896694a7544555ef8729231236786c0"
+    }
+  }
+}

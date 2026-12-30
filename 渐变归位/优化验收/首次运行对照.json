@@ -1,0 +1,911 @@
+{
+  "start": "2026-12-30T09:53:59.453Z",
+  "samples": [
+    {
+      "build": "优化前",
+      "run": 1,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "canvas2d",
+      "readyMs": 127,
+      "fcpMs": 944,
+      "firstTapMs": 992,
+      "beforeTapMaxMs": 767,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 127
+        },
+        {
+          "phase": "move",
+          "t": 1325
+        },
+        {
+          "phase": "play",
+          "t": 1559
+        },
+        {
+          "phase": "move",
+          "t": 2026
+        },
+        {
+          "phase": "win",
+          "t": 2259
+        },
+        {
+          "phase": "poster",
+          "t": 3911
+        }
+      ],
+      "play": {
+        "frames": 189,
+        "fps": 52.3,
+        "p95": 16.8,
+        "maxMs": 316.7,
+        "slowMs": [
+          66.7,
+          133.3,
+          316.7
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 192,
+        "fps": 52.1,
+        "p95": 16.8,
+        "maxMs": 316.7,
+        "slowMs": [
+          66.7,
+          133.3,
+          316.7
+        ]
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 1,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "canvas2d",
+      "readyMs": 119,
+      "fcpMs": 676,
+      "firstTapMs": 709,
+      "beforeTapMaxMs": 517,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 119
+        },
+        {
+          "phase": "move",
+          "t": 1058
+        },
+        {
+          "phase": "play",
+          "t": 1291
+        },
+        {
+          "phase": "move",
+          "t": 1762
+        },
+        {
+          "phase": "win",
+          "t": 1991
+        },
+        {
+          "phase": "poster",
+          "t": 3644
+        }
+      ],
+      "play": {
+        "frames": 217,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.9,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 220,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.9,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 2,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "canvas2d",
+      "readyMs": 222,
+      "fcpMs": 788,
+      "firstTapMs": 822,
+      "beforeTapMaxMs": 517,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 222
+        },
+        {
+          "phase": "move",
+          "t": 1188
+        },
+        {
+          "phase": "play",
+          "t": 1421
+        },
+        {
+          "phase": "move",
+          "t": 1892
+        },
+        {
+          "phase": "win",
+          "t": 2122
+        },
+        {
+          "phase": "poster",
+          "t": 3774
+        }
+      ],
+      "play": {
+        "frames": 216,
+        "fps": 59.7,
+        "p95": 16.8,
+        "maxMs": 33.4,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 219,
+        "fps": 59.7,
+        "p95": 16.8,
+        "maxMs": 33.4,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 2,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "canvas2d",
+      "readyMs": 117,
+      "fcpMs": 924,
+      "firstTapMs": 961,
+      "beforeTapMaxMs": 767,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 118
+        },
+        {
+          "phase": "move",
+          "t": 1307
+        },
+        {
+          "phase": "play",
+          "t": 1540
+        },
+        {
+          "phase": "move",
+          "t": 2008
+        },
+        {
+          "phase": "win",
+          "t": 2240
+        },
+        {
+          "phase": "poster",
+          "t": 3894
+        }
+      ],
+      "play": {
+        "frames": 191,
+        "fps": 52.8,
+        "p95": 16.8,
+        "maxMs": 283.3,
+        "slowMs": [
+          50.1,
+          149.9,
+          283.3
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 194,
+        "fps": 52.9,
+        "p95": 16.8,
+        "maxMs": 283.3,
+        "slowMs": [
+          50.1,
+          149.9,
+          283.3
+        ]
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 3,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "canvas2d",
+      "readyMs": 122,
+      "fcpMs": 944,
+      "firstTapMs": 978,
+      "beforeTapMaxMs": 783,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 122
+        },
+        {
+          "phase": "move",
+          "t": 1328
+        },
+        {
+          "phase": "play",
+          "t": 1561
+        },
+        {
+          "phase": "move",
+          "t": 2012
+        },
+        {
+          "phase": "win",
+          "t": 2244
+        },
+        {
+          "phase": "poster",
+          "t": 3898
+        }
+      ],
+      "play": {
+        "frames": 188,
+        "fps": 52,
+        "p95": 16.8,
+        "maxMs": 316.6,
+        "slowMs": [
+          66.7,
+          133.3,
+          316.6
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 191,
+        "fps": 52.1,
+        "p95": 16.8,
+        "maxMs": 316.6,
+        "slowMs": [
+          66.7,
+          133.3,
+          316.6
+        ]
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 3,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "canvas2d",
+      "readyMs": 125,
+      "fcpMs": 752,
+      "firstTapMs": 784,
+      "beforeTapMaxMs": 583,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 125
+        },
+        {
+          "phase": "move",
+          "t": 1134
+        },
+        {
+          "phase": "play",
+          "t": 1367
+        },
+        {
+          "phase": "move",
+          "t": 1838
+        },
+        {
+          "phase": "win",
+          "t": 2067
+        },
+        {
+          "phase": "poster",
+          "t": 3719
+        }
+      ],
+      "play": {
+        "frames": 216,
+        "fps": 59.7,
+        "p95": 16.8,
+        "maxMs": 33.3,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 219,
+        "fps": 59.7,
+        "p95": 16.8,
+        "maxMs": 33.3,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 4,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "webgl2",
+      "readyMs": 393,
+      "fcpMs": 832,
+      "firstTapMs": 866,
+      "beforeTapMaxMs": 400,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 393
+        },
+        {
+          "phase": "move",
+          "t": 1216
+        },
+        {
+          "phase": "play",
+          "t": 1448
+        },
+        {
+          "phase": "move",
+          "t": 1918
+        },
+        {
+          "phase": "win",
+          "t": 2148
+        },
+        {
+          "phase": "poster",
+          "t": 3800
+        }
+      ],
+      "play": {
+        "frames": 217,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.8,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 220,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.8,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 4,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "webgl2",
+      "readyMs": 388,
+      "fcpMs": 968,
+      "firstTapMs": 986,
+      "beforeTapMaxMs": 467,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 388
+        },
+        {
+          "phase": "move",
+          "t": 1336
+        },
+        {
+          "phase": "play",
+          "t": 1569
+        },
+        {
+          "phase": "move",
+          "t": 2036
+        },
+        {
+          "phase": "win",
+          "t": 2269
+        },
+        {
+          "phase": "poster",
+          "t": 3922
+        }
+      ],
+      "play": {
+        "frames": 189,
+        "fps": 52.3,
+        "p95": 16.8,
+        "maxMs": 316.6,
+        "slowMs": [
+          66.6,
+          133.2,
+          316.6
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 192,
+        "fps": 46.6,
+        "p95": 16.8,
+        "maxMs": 466.7,
+        "slowMs": [
+          66.6,
+          133.2,
+          316.6,
+          466.7
+        ]
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 5,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "webgl2",
+      "readyMs": 387,
+      "fcpMs": 960,
+      "firstTapMs": 976,
+      "beforeTapMaxMs": 467,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 387
+        },
+        {
+          "phase": "move",
+          "t": 1326
+        },
+        {
+          "phase": "play",
+          "t": 1558
+        },
+        {
+          "phase": "move",
+          "t": 2009
+        },
+        {
+          "phase": "win",
+          "t": 2241
+        },
+        {
+          "phase": "poster",
+          "t": 3895
+        }
+      ],
+      "play": {
+        "frames": 188,
+        "fps": 52,
+        "p95": 16.8,
+        "maxMs": 316.7,
+        "slowMs": [
+          66.7,
+          150,
+          316.7
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 191,
+        "fps": 46.4,
+        "p95": 16.8,
+        "maxMs": 466.7,
+        "slowMs": [
+          66.7,
+          150,
+          316.7,
+          466.7
+        ]
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 5,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "webgl2",
+      "readyMs": 351,
+      "fcpMs": 784,
+      "firstTapMs": 816,
+      "beforeTapMaxMs": 383,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 352
+        },
+        {
+          "phase": "move",
+          "t": 1166
+        },
+        {
+          "phase": "play",
+          "t": 1399
+        },
+        {
+          "phase": "move",
+          "t": 1868
+        },
+        {
+          "phase": "win",
+          "t": 2098
+        },
+        {
+          "phase": "poster",
+          "t": 3751
+        }
+      ],
+      "play": {
+        "frames": 217,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.8,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 220,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.8,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 6,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "webgl2",
+      "readyMs": 375,
+      "fcpMs": 784,
+      "firstTapMs": 816,
+      "beforeTapMaxMs": 367,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 375
+        },
+        {
+          "phase": "move",
+          "t": 1166
+        },
+        {
+          "phase": "play",
+          "t": 1398
+        },
+        {
+          "phase": "move",
+          "t": 1851
+        },
+        {
+          "phase": "win",
+          "t": 2082
+        },
+        {
+          "phase": "poster",
+          "t": 3734
+        }
+      ],
+      "play": {
+        "frames": 217,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.8,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 220,
+        "fps": 60,
+        "p95": 16.8,
+        "maxMs": 16.8,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 6,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 2,
+      "muted": true,
+      "renderer": "webgl2",
+      "readyMs": 393,
+      "fcpMs": 980,
+      "firstTapMs": 996,
+      "beforeTapMaxMs": 483,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 393
+        },
+        {
+          "phase": "move",
+          "t": 1346
+        },
+        {
+          "phase": "play",
+          "t": 1578
+        },
+        {
+          "phase": "move",
+          "t": 2012
+        },
+        {
+          "phase": "win",
+          "t": 2245
+        },
+        {
+          "phase": "poster",
+          "t": 3898
+        }
+      ],
+      "play": {
+        "frames": 188,
+        "fps": 52,
+        "p95": 16.8,
+        "maxMs": 333.4,
+        "slowMs": [
+          66.7,
+          133.3,
+          333.4
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 191,
+        "fps": 46.2,
+        "p95": 16.8,
+        "maxMs": 483.4,
+        "slowMs": [
+          66.7,
+          133.3,
+          333.4,
+          483.4
+        ]
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 7,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 1,
+      "muted": false,
+      "renderer": "webgl2",
+      "readyMs": 391,
+      "fcpMs": 980,
+      "firstTapMs": 998,
+      "beforeTapMaxMs": 483,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 391
+        },
+        {
+          "phase": "move",
+          "t": 1398
+        },
+        {
+          "phase": "play",
+          "t": 1631
+        },
+        {
+          "phase": "move",
+          "t": 2098
+        },
+        {
+          "phase": "win",
+          "t": 2331
+        },
+        {
+          "phase": "poster",
+          "t": 3988
+        }
+      ],
+      "play": {
+        "frames": 185,
+        "fps": 51.2,
+        "p95": 16.8,
+        "maxMs": 366.6,
+        "slowMs": [
+          50.1,
+          66.7,
+          116.6,
+          366.6
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 188,
+        "fps": 45.5,
+        "p95": 16.8,
+        "maxMs": 483.3,
+        "slowMs": [
+          50.1,
+          66.7,
+          116.6,
+          366.6,
+          483.3
+        ]
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 7,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 1,
+      "muted": false,
+      "renderer": "webgl2",
+      "readyMs": 383,
+      "fcpMs": 888,
+      "firstTapMs": 920,
+      "beforeTapMaxMs": 467,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 384
+        },
+        {
+          "phase": "move",
+          "t": 1320
+        },
+        {
+          "phase": "play",
+          "t": 1553
+        },
+        {
+          "phase": "move",
+          "t": 2021
+        },
+        {
+          "phase": "win",
+          "t": 2253
+        },
+        {
+          "phase": "poster",
+          "t": 3906
+        }
+      ],
+      "play": {
+        "frames": 215,
+        "fps": 59.4,
+        "p95": 16.8,
+        "maxMs": 33.5,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 218,
+        "fps": 59.5,
+        "p95": 16.8,
+        "maxMs": 33.5,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化后",
+      "run": 8,
+      "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+      "dpr": 1,
+      "muted": false,
+      "renderer": "canvas2d",
+      "readyMs": 144,
+      "fcpMs": 844,
+      "firstTapMs": 876,
+      "beforeTapMaxMs": 650,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 144
+        },
+        {
+          "phase": "move",
+          "t": 1275
+        },
+        {
+          "phase": "play",
+          "t": 1508
+        },
+        {
+          "phase": "move",
+          "t": 1976
+        },
+        {
+          "phase": "win",
+          "t": 2208
+        },
+        {
+          "phase": "poster",
+          "t": 3861
+        }
+      ],
+      "play": {
+        "frames": 215,
+        "fps": 59.4,
+        "p95": 16.8,
+        "maxMs": 33.4,
+        "slowMs": []
+      },
+      "sinceMeasurement": {
+        "frames": 218,
+        "fps": 59.5,
+        "p95": 16.8,
+        "maxMs": 33.4,
+        "slowMs": []
+      }
+    },
+    {
+      "build": "优化前",
+      "run": 8,
+      "sha256": "3d55dd589c38c21003753024bf10ead28066b7ffaeed010dbbb952064b8f5944",
+      "dpr": 1,
+      "muted": false,
+      "renderer": "canvas2d",
+      "readyMs": 367,
+      "fcpMs": 1180,
+      "firstTapMs": 1214,
+      "beforeTapMaxMs": 767,
+      "phases": [
+        {
+          "phase": "play",
+          "t": 367
+        },
+        {
+          "phase": "move",
+          "t": 1631
+        },
+        {
+          "phase": "play",
+          "t": 1864
+        },
+        {
+          "phase": "move",
+          "t": 2315
+        },
+        {
+          "phase": "win",
+          "t": 2548
+        },
+        {
+          "phase": "poster",
+          "t": 4200
+        }
+      ],
+      "play": {
+        "frames": 184,
+        "fps": 50.9,
+        "p95": 16.8,
+        "maxMs": 316.7,
+        "slowMs": [
+          50,
+          116.6,
+          116.7,
+          316.7
+        ]
+      },
+      "sinceMeasurement": {
+        "frames": 187,
+        "fps": 51,
+        "p95": 16.8,
+        "maxMs": 316.7,
+        "slowMs": [
+          50,
+          116.6,
+          116.7,
+          316.7
+        ]
+      }
+    }
+  ],
+  "browser": "159.0.8154.113",
+  "end": "2026-12-30T09:55:19.955Z"
+}

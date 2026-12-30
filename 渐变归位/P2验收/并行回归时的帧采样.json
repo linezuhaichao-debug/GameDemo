@@ -1,0 +1,22 @@
+{
+  "browser": "159.0.8154.113",
+  "time": "2026-12-30T03:49:36.902Z",
+  "samples": [
+    {
+      "path": "index",
+      "readyMs": 120,
+      "frameCount": 171,
+      "avgFps": 51.6,
+      "p95Ms": 16.8,
+      "slowFrames": 3
+    },
+    {
+      "path": "feed",
+      "readyMs": 94,
+      "frameCount": 186,
+      "avgFps": 60,
+      "p95Ms": 16.8,
+      "slowFrames": 0
+    }
+  ]
+}

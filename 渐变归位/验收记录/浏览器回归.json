@@ -1,0 +1,170 @@
+{
+  "time": "2026-12-29T10:31:37.508Z",
+  "system": "win32 10.0.26300",
+  "processor": "12th Gen Intel(R) Core(TM) i5-12600KF",
+  "sha256": "336ed69386ca65eb17a4016b4f6745590c9864ba9dddc7bf2e29d3216749dd12",
+  "runs": [
+    {
+      "mode": "常规",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 324.1875,
+        "boardHeight": 445.203125,
+        "first": 80.78995513916016,
+        "last": 812.8125,
+        "safeTop": 0,
+        "safeBottom": 844,
+        "gap": 40.75
+      },
+      "frames": {
+        "n": 403,
+        "meanFPS": 59.99970223472831,
+        "p95ms": 16.799999999999955,
+        "long": 0
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "短屏",
+      "width": 360,
+      "height": 640,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 261.984375,
+        "boardHeight": 343.1875,
+        "first": 54.65230941772461,
+        "last": 622.28125,
+        "safeTop": 0,
+        "safeBottom": 640,
+        "gap": 27.15625
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "安全区",
+      "width": 375,
+      "height": 812,
+      "dpr": 2,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 294.921875,
+        "boardHeight": 386.34375,
+        "first": 114.28289794921875,
+        "last": 753.265625,
+        "safeTop": 47,
+        "safeBottom": 778,
+        "gap": 30.5625
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "小屏",
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 229.125,
+        "boardHeight": 300.140625,
+        "first": 54.58348846435547,
+        "last": 550.984375,
+        "safeTop": 0,
+        "safeBottom": 568,
+        "gap": 23.75
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "桌面",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 319.21875,
+        "boardHeight": 418.171875,
+        "first": 33.15911865234375,
+        "last": 724.828125,
+        "safeTop": 0,
+        "safeBottom": 768,
+        "gap": 33.09375
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "减少动态",
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 324.1875,
+        "boardHeight": 445.203125,
+        "first": 80.78995513916016,
+        "last": 812.8125,
+        "safeTop": 0,
+        "safeBottom": 844,
+        "gap": 40.75
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "平板",
+      "width": 768,
+      "height": 1024,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 413.109375,
+        "boardHeight": 541.171875,
+        "first": 94.25420379638672,
+        "last": 989.375,
+        "safeTop": 0,
+        "safeBottom": 1024,
+        "gap": 42.828125
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "低帧率",
+      "width": 474,
+      "height": 737,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 297.34375,
+        "boardHeight": 389.515625,
+        "first": 67.81441497802734,
+        "last": 712.078125,
+        "safeTop": 0,
+        "safeBottom": 737,
+        "gap": 30.8125
+      },
+      "settleMs": 2691,
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "mode": "无显卡",
+      "width": 412,
+      "height": 915,
+      "dpr": 2,
+      "method": "canvas2d",
+      "layout": {
+        "boardWidth": 344.046875,
+        "boardHeight": 472.484375,
+        "first": 96.026123046875,
+        "last": 872.890625,
+        "safeTop": 0,
+        "safeBottom": 915,
+        "gap": 43.25
+      },
+      "result": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    }
+  ],
+  "errors": [],
+  "browser": "Chromium 159.0.8154.113"
+}

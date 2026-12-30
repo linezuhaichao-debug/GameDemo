@@ -1,0 +1,80 @@
+
+const fs=require('fs')
+process.chdir(__dirname)
+const get=f=>fs.readFileSync(f,'utf8').replace(/\r/g,'')
+const previous=f=>get('v2-before-materials/'+f)
+let s=previous('game.js')
+function sub(a,b){if(!s.includes(a))throw Error('No match '+a);s=s.replaceAll(a,b)}
+const between=(a,b,v)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<0)throw Error(a);s=s.slice(0,i)+v+s.slice(j)}
+between('const landmarks=[','const lands=',get('facility-system.js')+'\n')
+sub('const [n,b]=landmarks[i*2+k];','const n=landmarkNames[i*2+k],b=siteText(i*2+k,1);')
+sub('<p>${b}。</p>','<p>一级 · ${b}。<br>五级 · ${siteText(i*2+k,5)}。</p>')
+sub('依次迎战${d.waves.join(\'、\')}。</p>',"依次迎战${d.waves.join('、')}。</p><h4>专属材料 · ${relicNames[i]}</h4><p>${landmarkNames[i*2]}与${landmarkNames[i*2+1]}共用，可自由分配。</p>")
+sub('showWeather(0);','showWeather(0);')
+sub('showWeather(i){','showWeather(i){\n $(\'#try-upgrade\').dataset.sample=i;')
+sub('party:[],sites:[],land:0','party:[],sites:[],stock:[0,0,0,0],ranks:Array(8).fill(0),land:0')
+for(const [k,base] of [[0,4],[2,20],[4,15],[5,35],[6,6]])sub('(has(s,'+k+')?'+base+':0)','power(s,'+k+')')
+sub('(has(s,[1,3,7][i])?[20,20,25][i]:0)','power(s,[1,3,7][i])')
+sub('scrap:!choices.length&&s.tools.some(Boolean)?12:0','drop:relicDrop(s)')
+sub('if(r.choice!==null)s.sites.push(r.choice);\n s.mat+=r.scrap;', 'if(r.choice!==null){s.sites.push(r.choice);s.ranks[r.choice]=1}\n s.stock[s.id]+=r.drop;\n const payout=r.drop?relicLabel(s.id,r.drop):"";')
+sub("r.choice!==null?landmarks[r.choice][0]:'',r.scrap?'回收 12 木石':''","r.choice!==null?landmarkNames[r.choice]+' 1 级':'',payout")
+sub('周，城墙已修满。${cash','周，城墙已修满。${payout?"已入库 "+payout+"，点「设施」升级。":""}${cash')
+sub('trial=false,chron=false,focusIndex=0','trial=false,chron=false,lab=false,labKind=0,focusIndex=0')
+sub('campaign={dock:0,...o.data};permanentUndo=(o.history||[]).map(h=>({dock:0,...h}));','campaign=loadCity(o.data);permanentUndo=(o.history||[]).map(loadCity);')
+sub('trial=temporary;chron=mode===\'hall\';','trial=temporary;lab=false;chron=mode===\'hall\';')
+sub("const b=e.target.closest('[data-sim],[data-trial]');if(!b)return;", "const b=e.target.closest('[data-sim],[data-trial],[data-sample]');if(!b)return;\n if(b.dataset.sample!==undefined){const id=+b.dataset.sample;begin(id,true);state.sites=[id*2,id*2+1];for(const i of state.sites)state.ranks[i]=1;state.stock[id]=2;labKind=id;lab=true;paint('试演已备好两座一级设施和 2 枚'+relicNames[id]+'。可直接升级，不影响主城存档。',true);return}")
+sub('if(dlg.open){chron=true;', 'if(dlg.open){lab=false;chron=true;')
+sub("$('#chronicle').onclick=()=>{chron=!chron;paint('',true)};", String.raw`$('#chronicle').onclick=()=>{lab=false;chron=!chron;paint('',true)};
+$('#facilities').onclick=()=>{
+ chron=false;lab=!lab;
+ if(lab)labKind=kind(available(state)[0]??(state.sites.find(i=>state.stock[kind(i)])??state.id*2));
+ paint('',true);
+};`)
+sub('state=undoList.pop();chron=false;', 'state=undoList.pop();chron=false;')
+sub('const task=s.task!==null&&s.task!==4','const task=s.task!==null&&s.task!==4')
+sub('战后可将一件改建为永久设施','新建或提炼${relicNames[s.id]}')
+sub("const cost=kitPrice(s,i),late=", "const owned=has(s,2*s.id+i),cost=kitPrice(s,i),late=")
+sub("cost+' 金'}</span></button>","cost+' 金'}</span><span class=\"yield-note\">${owned?relicNames[s.id]+' × 1':'可建'+landmarkNames[s.id*2+i]}</span></button>")
+sub('...s.sites.map(i=>landmarks[i][0])',"...s.sites.map(i=>landmarkNames[i]+' '+s.ranks[i]+'级')")
+sub('landmarks[i][0]','landmarkNames[i]')
+sub('landmarks[i][1]','siteText(i,1)')
+sub('landmarks[n][0]','landmarkNames[n]')
+sub("s.sites.map(i=>landmarks[i].join(' · '))","s.sites.map(i=>landmarkNames[i]+' '+s.ranks[i]+' 级 · '+siteText(i,s.ranks[i]))")
+sub(' <div class="outcome"><p><em>本周建设', ' <div class="outcome">${r.drop?`<p class="reward" style="--tone:${d.tint}">${icon(d.icon)} ${relicLabel(s.id,r.drop)}　进入下周时入库，可在「设施」中升级。</p>`:""}<p><em>本周建设')
+sub(":`<p>${r.scrap?'相应设施已建成，回收 12 份木石。':'本周没有制造抗灾道具，暂无可改建项目。'}</p>`",":r.drop?'':'<p>本周没有制造抗灾道具，未获得改建项目或材料。</p>'")
+sub("const s=state,r=s.report,review=!!r||chron;","const s=state,r=s.report,review=!!r||chron||lab;\n $('#facilities').textContent=lab?'返回':'设施'+(!r&&available(s).length?' ↑':'');\n $('#facilities').classList.toggle('ready',!!(!lab&&!r&&available(s).length));")
+sub("if(review)$('#results').innerHTML=chron?hallUI(s):reportUI(s);","$('#results').innerHTML=lab?siteLab(s):chron?hallUI(s):r?reportUI(s):'';")
+sub('!chron&&r&&r.choices.length','!chron&&!lab&&r&&r.choices.length')
+sub("submit.textContent=chron?'返回城池':r?", "submit.textContent=chron||lab?(r?'返回战报':'返回城池'):r?")
+sub("const hint=chron?", "const hint=lab?(r?'先确认战报，下一周即可升级。':trial?'独立试演，不会改动主城存档。':'专属材料只能用于同一种天灾的两座设施。'):chron?")
+sub('const node=dlg.querySelector(refocus);','const node=(review?$("#results"):$("#board")).querySelector(refocus);')
+sub("let msg='';\n remember();\n if(type==='dock')",String.raw`let msg='';
+ if(type==='improve'&&(!lab||s.report||kind(n)!==labKind||!canImprove(s,n)))return;
+ remember();
+ if(type==='improve'){msg=upgradeSite(s,n)}else if(type==='dock')`)
+sub("'对应的永久设施已落成。':'战后可改建为'+landmarks[2*s.id+n][0]","'战后获得 '+relicLabel(s.id,1)+'。':'战后可改建为'+landmarkNames[2*s.id+n]")
+sub('if(el.dataset.focus!==undefined){',String.raw`if(el.dataset.ore!==undefined){
+  labKind=+el.dataset.ore;paint('',false,'[data-ore="'+labKind+'"]');return;
+ }
+ if(el.dataset.focus!==undefined){`)
+sub("if(chron){chron=false;paint('',true);return}","if(chron||lab){chron=false;lab=false;paint('',true);return}")
+sub('if(s.report){\n  msg=rollover(s);','if(s.report){\n  msg=rollover(s);')
+sub("data-sim=\"hall\" title=\"查看城史\"","data-sim=\"hall\" title=\"查看城史\"")
+sub("document.addEventListener('click',e=>{","document.addEventListener('click',e=>{")
+sub("else $(\x27#board\x27).innerHTML=weekUI(s);","if(!review)$(\x27#board\x27).innerHTML=weekUI(s);")
+fs.writeFileSync('game.js',s)
+s=previous('content.html')
+sub('V2.0','V2.1')
+sub('每周可改建一项，胜负都能保留。两件都造过就二选一，等同种天灾再次来临，还能补建另一项。','每周最多新建一座设施。天灾再临时，若道具对应的设施已建成，重造这件道具就能提炼 1 枚专属材料。即使守城失利也能拿到材料。')
+sub('<button id="chronicle"','<button id="facilities" class="small-btn">设施</button>\n<button id="chronicle"')
+sub('<p class="annotation">','<div class="repeat-brief"><div><h3>再遇同种天灾，改建与升级可以同时进行</h3><p class="annotation">')
+sub('守城失利也能拿到材料。</p>','守城失利也能拿到材料。</p><p class="annotation">材料跨周保留，进入「我的城池 → 设施」即可使用。从一级升到五级，四次升级依次消耗 1、2、3、4 枚。</p></div><button class="btn" id="try-upgrade" data-sample="0">试演设施升级</button></div>')
+sub('本周用过的道具耗尽，选中的改建永久生效。','本周用过的道具耗尽，完工的设施和专属材料永久保留。')
+sub('陨铁窑可再省 80 金','一级陨铁窑可省 80 金，五级可省 160 金')
+fs.writeFileSync('content.html',s)
+s=previous('compose.cjs')
+sub("设计案 V2.0","设计案 V2.1")
+sub("游戏设计案 V2'","游戏设计案 V2.1'")
+sub('每周天灾过后，<br class="small-break">让抗灾道具成为城里新的永久建筑。','初遇天灾，改建永久设施。<br class="small-break">天灾再临，提炼专属材料升级。')
+fs.writeFileSync('compose.cjs',s)
+

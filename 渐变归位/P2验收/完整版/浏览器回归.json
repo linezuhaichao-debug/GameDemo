@@ -1,0 +1,267 @@
+{
+  "start": "2026-12-30T09:56:17.906Z",
+  "system": "win32 10.0.26300",
+  "processor": "12th Gen Intel(R) Core(TM) i5-12600KF",
+  "sha256": "95b8f7b7db2a6c4a266c799d83c2a49738026f466ecbd408033067f26c158d4b",
+  "runs": [
+    {
+      "mode": "常规",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 327.546875,
+        "boardHeight": 430.171875,
+        "first": 75.61726379394531,
+        "last": 818.34375,
+        "safeTop": 0,
+        "safeBottom": 844,
+        "gap": 25.734375
+      }
+    },
+    {
+      "mode": "短屏",
+      "width": 360,
+      "height": 640,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 266.234375,
+        "boardHeight": 312.375,
+        "first": 59.48963928222656,
+        "last": 617.828125,
+        "safeTop": 0,
+        "safeBottom": 640,
+        "gap": 18.375
+      }
+    },
+    {
+      "mode": "安全区",
+      "width": 375,
+      "height": 812,
+      "dpr": 2,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 294.75,
+        "boardHeight": 365.484375,
+        "first": 113.83261108398438,
+        "last": 754.234375,
+        "safeTop": 47,
+        "safeBottom": 778,
+        "gap": 20.34375
+      }
+    },
+    {
+      "mode": "小屏",
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 232.484375,
+        "boardHeight": 272.78125,
+        "first": 59.174537658691406,
+        "last": 546.734375,
+        "safeTop": 0,
+        "safeBottom": 568,
+        "gap": 16.046875
+      }
+    },
+    {
+      "mode": "桌面",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 326.421875,
+        "boardHeight": 404.75,
+        "first": 24.605300903320312,
+        "last": 733.828125,
+        "safeTop": 0,
+        "safeBottom": 768,
+        "gap": 22.53125
+      }
+    },
+    {
+      "mode": "九比十六",
+      "width": 375,
+      "height": 667,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 278.890625,
+        "boardHeight": 327.21875,
+        "first": 60.62630844116211,
+        "last": 645.5,
+        "safeTop": 0,
+        "safeBottom": 667,
+        "gap": 19.25
+      }
+    },
+    {
+      "mode": "平板",
+      "width": 768,
+      "height": 1024,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 412.890625,
+        "boardHeight": 511.984375,
+        "first": 93.62191009521484,
+        "last": 990.734375,
+        "safeTop": 0,
+        "safeBottom": 1024,
+        "gap": 28.5
+      }
+    },
+    {
+      "mode": "低帧率",
+      "width": 360,
+      "height": 640,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 266.234375,
+        "boardHeight": 312.375,
+        "first": 59.48963928222656,
+        "last": 617.828125,
+        "safeTop": 0,
+        "safeBottom": 640,
+        "gap": 18.375
+      },
+      "moveMs": 295,
+      "finishMs": 1935
+    },
+    {
+      "mode": "禁用存档",
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "method": "webgl2",
+      "layout": {
+        "boardWidth": 327.546875,
+        "boardHeight": 430.171875,
+        "first": 75.61726379394531,
+        "last": 818.34375,
+        "safeTop": 0,
+        "safeBottom": 844,
+        "gap": 25.734375
+      }
+    },
+    {
+      "mode": "无显卡",
+      "width": 412,
+      "height": 915,
+      "dpr": 2,
+      "method": "canvas2d",
+      "layout": {
+        "boardWidth": 346.078125,
+        "boardHeight": 454.515625,
+        "first": 92.26082611083984,
+        "last": 877.046875,
+        "safeTop": 0,
+        "safeBottom": 915,
+        "gap": 27.1875
+      }
+    },
+    {
+      "mode": "完整流程",
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "method": "canvas2d",
+      "layout": {
+        "boardWidth": 327.546875,
+        "boardHeight": 430.171875,
+        "first": 75.61726379394531,
+        "last": 818.34375,
+        "safeTop": 0,
+        "safeBottom": 844,
+        "gap": 25.734375
+      }
+    }
+  ],
+  "levels": [
+    {
+      "key": "c01",
+      "aria": "橘子海，完美，用了2步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c02",
+      "aria": "薄荷湾，完美，用了3步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c03",
+      "aria": "樱花粉，完美，用了3步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c04",
+      "aria": "星河夜，完美，用了4步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c05",
+      "aria": "青柠夏，完美，用了4步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c06",
+      "aria": "珊瑚屿，完美，用了5步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c07",
+      "aria": "雾霾蓝，完美，用了6步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c08",
+      "aria": "莓果露，完美，用了7步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c09",
+      "aria": "极光绿，完美，用了8步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c10",
+      "aria": "葡萄冰，完美，用了9步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c11",
+      "aria": "杏仁茶，完美，用了10步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c12",
+      "aria": "深海蓝，完美，用了12步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c13",
+      "aria": "落霞紫，完美，用了13步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c14",
+      "aria": "白桃汽水，完美，用了15步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c15",
+      "aria": "月光湖，完美，用了17步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c16",
+      "aria": "风铃草，完美，用了19步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c17",
+      "aria": "萤火森，完美，用了22步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "c18",
+      "aria": "日落巡游，完美，用了25步，丝滑度100%，最少步数除以实际步数"
+    },
+    {
+      "key": "d2026-12-30",
+      "aria": "深海蓝，完美，用了12步，丝滑度100%，最少步数除以实际步数"
+    }
+  ],
+  "errors": [],
+  "browser": "Chrome 159.0.8154.113",
+  "end": "2026-12-30T09:58:06.134Z"
+}
