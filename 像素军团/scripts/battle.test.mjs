@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as battle from '../src/simulation.js';
 import { LEVELS } from '../src/config.js';
-import { build, dispatch, fresh, settle, tick, train } from '../src/campaign.js';
+import { collect, build, dispatch, fresh, settle, tick, train } from '../src/campaign.js';
 
 // 从出征快照、关卡和公开发令接口进入模拟；不改局内数值或直接触发胜负。
 const squad = ['guardian', 'scout', 'scout', 'rifle', 'rifle', 'rifle'];
@@ -113,10 +113,9 @@ test('从新档依次整训和出征，三关实战结果均可交给战役结�
   complete(train(state, 'rifle', now));
   complete(train(state, 'scout', now));
   manual(LEVELS[1], trained, { alloy: 110, energy: 55 });
-  const rail = dispatch(state, 'RAILYARD', trained, now);
-  assert.equal(rail.ok, true, rail.reason);
-  now += 10000;
-  assert.equal(settle(state, { battleId: rail.active.battleId }, now).report?.win, true);
+  now+=180000;
+  tick(state,now);
+  assert.ok(collect(state,now).ok);
   complete(build(state, 'hq', now));
   complete(train(state, 'guardian', now));
   complete(train(state, 'rifle', now));

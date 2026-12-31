@@ -1,24 +1,36 @@
 import * as T from 'three';
 import './style.css';
-import {NODES, ORDER, BUILDINGS, INITIAL, UNIT_TYPES, RULES, QUALITY, power} from './rules.js';
-import {fresh, restore, dispatch, settle, available, tick, train, build, collect, lockReason, recommend, inventoryCap} from './campaign.js';
+import {BUILDINGS, UNIT_TYPES, RULES, QUALITY, power} from './rules.js';
+import {dispatch, settle, available, tick, train, build, collect, recommend, inventoryCap} from './campaign.js';
 import {Tactical} from './tactical.js';
 import {CityScene} from './city.js';
 import {RegionScene} from './region.js';
 import {paint} from './icons.js';
 import {Radio} from './sound.js';
 import {renderPanel, nextStep, formation, countsOf} from './panels.js';
+import {FRONT,frontNext,CHAPTER_IDS,chapterTitle,chapterStatus,stageId} from './frontMaps.js';
+import {prepareFront} from './frontProgress.js';
+import {INTRO,nextIntro} from './intro.js';
+import {cardHeight} from './snowline.js';
+import {factoryState,settleFactory} from './factoryTrial.js';
 
 const $=id=>document.getElementById(id),app=$('app'),field=$('field');
-const SLOT='pixel-legion.p0.v1',radio=new Radio(), scenes={};
+const query=new URLSearchParams(location.search);
+const frontStart=query.has('front')||app.dataset.trial==='front';
+const direct=['tf01','tf02','tf03'].find(k=>query.has(k)||app.dataset.trial===k);
+const SLOT='pixel-legion.'+(frontStart?'front':direct||'campaign')+'.v3';
+const radio=new Radio(), scenes={};
+const frontline=()=>state.nodes.BRIDGE.cleared;
+const chapterIndex=()=>Math.min(6,Math.floor((frontNext(state)-1)/3));
+const guided=()=>!!nextIntro(state);
 let renderer,tactical,state,layer='',p=null,selection=null,rawBad=null,drag=null,retrySquad=[];
 let t=0,last=0,entry=0,hideAt=0,nextUI=0,frames=0,frameTime=0,fps=0,slow=0,loadMs=0,dirty=true;
 let storage=true,queued=false,noticeTimer;
 const text=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value;};
 const reduce=()=>state.settings.reduced;
-function notify(value){
+function notify(value,duration=1950){
   text('status',value);$('status').hidden=false;clearTimeout(noticeTimer);
-  noticeTimer=setTimeout(()=>$('status').hidden=true,1950);
+  noticeTimer=setTimeout(()=>$('status').hidden=true,duration);
 }
 function record(event,data={}){
   state.logs.push({event,at:Date.now(),...data});
@@ -65,6 +77,17 @@ function download(name,contents){
 }
 function layerUI(name){
   const battle=name==='battle';app.dataset.screen=layer=name;
+  {
+    const regular=battle&&FRONT[state.active.nodeId];
+    if(battle&&!regular)app.dataset.trial=state.active.nodeId.toLowerCase();
+    else if(guided())app.dataset.trial='opening';
+    else delete app.dataset.trial;
+    const mission=battle&&(regular||INTRO.find(stage=>stage.def.id===state.active.nodeId).def);
+    const factory=mission===INTRO[2].def,muster=mission===INTRO[0].def;
+    app.dataset.mission=battle?state.active.nodeId:'';
+    document.title='像素军团 · '+(battle?(regular?mission.mission:mission.id.slice(2))+' '+mission.name:name==='city'?'前哨基地':'区域图');
+    field.setAttribute('aria-label',!battle?'点击地图上的目标':regular?regular.goal:muster?'点击增援门扩军，集火击毁装甲巨墙。':factory?'点击路障集火，解放并建设两座设施，攻破红色堡垒。':'点地行军，点敌人集火，碰到黄圈自动补兵。攻破红色大营。');
+  }
   $('battle-hud').hidden=$('pause').hidden=!battle;
   $('wallet').hidden=$('lands').hidden=$('settings').hidden=battle;
   $('status').hidden=$('learning').hidden=true;
@@ -73,6 +96,7 @@ function layerUI(name){
   panel(null);
 }
 function land(name,quiet=false){
+  if(guided())return launchIntro(nextIntro(state));
   const isCity=name==='city';
   if(!scenes[name]){
     const scene=new T.Scene();scene.background=new T.Color(isCity?'#366d64':'#2b879e');
@@ -85,27 +109,29 @@ function land(name,quiet=false){
   layerUI(name);selection=null;
   if(!quiet){record(isCity?'city_enter':'world_enter');if(!isCity)flag('OPEN_WORLD');}
   $('scene-labels').replaceChildren();
-  for(const id of isCity?Object.keys(BUILDINGS):ORDER){
+  const pins=isCity?Object.keys(BUILDINGS):CHAPTER_IDS;
+  for(const id of pins){
     const button=document.createElement('button');button.className='badge';button.id=`pin-${id}`;
     button.dataset.key=id;button.dataset.action='entity';$('scene-labels').append(button);
   }
   for(const tab of $('tabs').children)tab.setAttribute('aria-selected',String(tab.dataset.action===name));
-  text('place-id',isCity?'HOME':'MAP');text('place-title',isCity?'临时前哨':'失联群岛');
+  text('place-id',isCity?'HOME':'MAP');
+  selection=isCity?nextStep(state)[0]:'C'+(chapterIndex()+3);
+  text('place-title',isCity?'前哨基地':'战役地图');
   landHUD();drawLand(0);if(!quiet)save();
+  if(isCity&&!state.flags.CORE_BRIEF&&!state.flags.SKIP_HINTS){
+    notify('两座设施的控制核心已收回。修好它们，前哨就能长期生产和训练。',4400);
+    flag('CORE_BRIEF');
+  }
 }
 function landHUD(){
   if(!layer||layer==='battle')return;
   const isCity=layer==='city',now=Date.now();
   const army=state.army.filter(u=>u.status!=='RESERVED');
   text('alloy',state.wallet.alloy);text('energy',state.wallet.energy);text('power',power(army.map(u=>u.type)));
-  text('place-state',isCity?`Lv.${state.buildings.hq.level}  ·  ${available(state).length} 队待命`:`收复 ${ORDER.filter(k=>state.nodes[k].cleared).length}/5`);
-  const active=state.active;
+  text('place-state',isCity?`Lv.${state.buildings.hq.level}  ·  ${available(state).length} 队待命`:`已通过 ${3+Math.floor((frontNext(state)-4)/3)}/9`);
   const [id,tip]=nextStep(state);
-  if(active){
-    const ms=Math.max(0,now-active.startedAt),auto=active.mode==='auto';
-    const phase=!auto?'行军中':ms<4000?'前往货场':ms<6000?'自动交战':'返航中';
-    text('next-title',`${NODES[id].name} · ${phase}　${Math.ceil(Math.max(0,(auto?RULES.autoMs:RULES.manualMs)-ms)/1000)}s`);
-  }else text('next-title',tip);
+  text('next-title',tip);
   for(const pin of $('scene-labels').children){
     const key=pin.dataset.key;let title,subtitle,kind,art;
     if(isCity){
@@ -113,21 +139,20 @@ function landHUD(){
       kind=b.endAt?'busy':key===id?'ready':b.level?'owned':'locked';art=b.endAt?'tools':key==='hq'?'city':key==='training'?'helmet':'alloy';
       subtitle=b.endAt?`施工 ${Math.ceil((b.endAt-now)/1000)}s`:!b.level?state.nodes.DEPOT.cleared?'待修复':'未解锁':key==='workshop'?`合金 ${b.storedAlloy}/${RULES.capacity}`:key==='training'?(state.training?`训练 ${Math.ceil((state.training.endAt-now)/1000)}s`:'可训练'):`Lv.${b.level}`;
     }else{
-      const n=state.nodes[key];title=NODES[key].name;
-      const north=key==='NORTH'&&state.nodes.PORT.cleared;
-      kind=n.cleared?'owned':active?.nodeId===key?'busy':north||!lockReason(state,key)?'ready':'locked';
-      art=kind==='locked'?'lock':n.cleared?'flag':key==='RAILYARD'?'speed':'scope';
-      subtitle=key==='HOME'?'返回基地':n.cleared?'已收复':north?'联盟预览':kind==='busy'?'行军中':kind==='locked'?'未开放':key==='RAILYARD'?'自动出征':'可出征';
+      const major=Number(key.slice(1)),c=chapterStatus(state,major);
+      title=major+' '+chapterTitle(major);
+      kind=c.locked?'locked':c.done?'owned':'ready';
+      art=c.locked?'lock':c.done?'flag':'scope';
+      subtitle=c.locked?(major===4?'完成首次训练':'通过第 '+(major-1)+' 关'):c.done?'已通关 · 重玩':c.stage.mission+' '+c.stage.name;
     }
-    const signature=kind+subtitle;
+    const signature=kind+title+subtitle;
     if(pin.dataset.stamp!==signature){pin.dataset.stamp=signature;pin.dataset.kind=kind;pin.innerHTML=`<span><i data-icon="${art}"></i>${title}</span><small>${subtitle}</small>`;paint(pin);}
   }
   nextUI=t+.18;
 }
 function drawLand(dt){
-  const {model,scene}=scenes[layer],now=Date.now(),a=state.active;
-  const progress=a?T.MathUtils.clamp((now-a.startedAt)/(a.mode==='auto'?RULES.autoMs:RULES.manualMs),0,1):0;
-  model.draw(state,t,dt,{now,reduce:reduce(),selected:selection,entry:t-entry,progress});
+  const {model,scene}=scenes[layer];
+  model.draw(state,t,dt,{now:Date.now(),reduce:reduce(),selected:selection,entry:t-entry});
   renderer.render(scene,model.camera);
   for(const q of model.anchors()){
     const button=$(`pin-${q.id}`);if(!button)continue;
@@ -139,6 +164,7 @@ function updateJobs(now){
   const trainee=state.training?.type;
   if(!trainee&&!state.buildings.hq.endAt&&!state.buildings.training.endAt&&!state.buildings.workshop.endAt&&
     (!state.buildings.workshop.level||now-state.buildings.workshop.updatedAt<60000/RULES.production))return;
+  const wasFront=frontline();
   const changes=withFlags(()=>tick(state,now));
   if(!changes.length)return;
   for(const event of changes){
@@ -151,57 +177,83 @@ function updateJobs(now){
       if(layer!=='battle'){notify(BUILDINGS[event].name+(event==='hq'?'已升级':'已修复'));radio.play('capture');}
     }
   }
+  if(!wasFront&&frontline()&&layer==='region')land('region',true);
   save();if(layer!=='battle'){landHUD();if(p?.type==='building'&&p.key==='training'&&state.buildings.training.level)panel('army','rifle');}
 }
 function enterBattle(){
   layerUI('battle');tactical.enter(state.active);
   retrySquad=[...state.active.types];
+  const id=state.active.nodeId,stage=INTRO.find(q=>q.def.id===id);
+  if(stage)notify('第 '+Number(id.slice(2))+' 关　'+stage.def.name,1650);
 }
-function startDispatch(id,types,immediate=false){
+function launchIntro(stage){
+  const next=nextIntro(state);
+  if(!stage||state.active)return;
+  if(!stage.cleared(state)&&stage!==next)return deny('请先通过「'+next.def.name+'」');
+  state.active=stage.request();
+  record('dispatch_started',{battleId:state.active.battleId,nodeId:state.active.nodeId});
+  enterBattle();
+}
+function startDispatch(id,types){
   const r=dispatch(state,id,types,Date.now());
   if(!r.ok)return deny(r.reason);
   record('dispatch_started',{battleId:state.active.battleId,nodeId:id,types:[...types],mode:state.active.mode});save();
-  if(immediate){enterBattle();return;}
-  if(layer!=='region')land('region');else panel(null);
-  selection=id;retrySquad=[...types];landHUD();radio.play('move');
+  enterBattle();
 }
 function complete(result){
   const req=state.active;
   if(!req)return;
-  const committed=withFlags(()=>settle(state,result,Date.now()));
+  const regular=FRONT[req.nodeId];
+  const committed=withFlags(()=>regular?settle(state,result,Date.now()):settleFactory(state,result,tactical.game));
   if(!committed.ok)throw Error(committed.reason);
   const r=committed.report;
-  record('battle_end',{battleId:r.battleId,missionId:NODES[r.nodeId].mission,mode:r.mode,result:r.win?'win':'loss',elapsed:r.duration,originalSurvivors:r.originalSurvivors});
-  if(r.mode==='auto')record('auto_result',{battleId:r.battleId,power:r.power,win:r.win});
+  record('battle_end',{battleId:r.battleId,missionId:r.nodeId,mode:r.mode,result:r.win?'win':'loss',elapsed:r.duration,originalSurvivors:r.originalSurvivors});
   record('settlement_complete',{battleId:r.battleId,nodeId:r.nodeId,firstClear:r.firstClear,resourceDelta:r.reward});
   $('top').hidden=layer==='battle';$('status').hidden=true;save();
   radio.play(r.win?'victory':'defeat');
 }
-function report(){if(p?.type!=='report')panel('report');}
+// 在胜利动画完成后切换，原战场已经结算并存档。每次切换重新创建临时部队与战场。
+function report(){
+  if(p)return;
+  const r=state.lastReport,d=FRONT[r.nodeId];
+  if(r.win&&!d){
+    const next=INTRO[INTRO.findIndex(stage=>stage.def.id===r.nodeId)+1];
+    if(next)return launchIntro(next);
+    land('city');
+    return;
+  }
+  if(r.win&&d&&d.no%3!==0)return startDispatch(stageId(d.no+1),retrySquad);
+  panel('report');
+}
 function deny(reason){radio.play('denied');notify(reason);}
 function entity(id){
+  if(state.active||guided())return;
+  if(CHAPTER_IDS.includes(id)){
+    const major=Number(id.slice(1)),c=chapterStatus(state,major);
+    if(c.locked)return deny(major===4?'先修复两座设施并训练一队新兵':'请先通过第 '+(major-1)+' 关');
+    selection=id;
+    return panel('chapter','',{index:major-3});
+  }
   selection=id;
   if(BUILDINGS[id]){
     if(id==='training'&&state.buildings.training.level){
       const n=available(state).length;
       panel('army',n===6?'rifle':n===9?'guardian':'scout');
     }else panel('building',id);
-  }else if(id==='HOME')land('city');
-  else{record('node_selected',{nodeId:id});panel('node',id);}
+  }
 }
 function next(){
-  if(state.active){if(layer!=='region')land('region');return;}
+  if(state.active)return;
   const [id]=nextStep(state),to=BUILDINGS[id]?'city':'region';
   if(to!==layer){land(to);selection=id;return;}
   entity(id);
 }
 function begin(){
-  rawBad=null;state=fresh();state.settings.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  preferences();record('demo_start',{newGame:true});startDispatch('DEPOT',INITIAL,true);
-}
-function resume(){
-  if(!state.nodes.DEPOT.cleared)startDispatch('DEPOT',INITIAL,true);
-  else land(state.nodes.PORT.cleared?'region':'city');
+  rawBad=null;
+  state=factoryState(null,matchMedia('(prefers-reduced-motion: reduce)').matches,direct?Number(direct.slice(2)):1);
+  preferences();
+  if(frontStart){prepareFront(state);land('region');panel('chapter','',{index:1});}
+  else launchIntro(nextIntro(state));
 }
 function pause(){
   const g=tactical?.game;if(layer!=='battle'||!g||g.gameOver||p)return;
@@ -220,6 +272,12 @@ function input(action,key){
     case 'city':case 'region':land(action);break;
     case 'army':entity('training');break;
     case 'entity':entity(key);break;
+    case 'chapter':{
+      if(!frontline()||state.active)break;
+      if(layer!=='region')land('region');
+      panel('chapter','',{index:key===''?chapterIndex():Math.min(chapterIndex(),Math.max(0,Number(key)))});break;
+    }
+    case 'replay-trial':if(frontline())launchIntro(INTRO[Number(key)]);break;
     case 'next':next();break;
     case 'settings':panel('settings');break;
     case 'history':panel('history');break;
@@ -232,7 +290,6 @@ function input(action,key){
     case 'reset':panel('reset','',{previous:p.type});break;
     case 'cancel-reset':panel(p.previous);break;
     case 'confirm-reset':begin();break;
-    case 'continue':resume();break;
     case 'close':{
       if(p?.type==='history'){panel('settings');break;}
       if(p?.type==='settings'&&layer==='battle'){panel('pause');break;}
@@ -255,11 +312,13 @@ function input(action,key){
     case 'choose':p.key=key;p.count=1;refresh();break;
     case 'collect':{
       const r=collect(state);if(!r.ok)return deny(r.reason);
+      flag('FIRST_COLLECT');
       record('collect',{amount:r.amount});save();panel(null);landHUD();radio.play('capture');notify(`合金 +${r.amount}`);break;
     }
     case 'compose':case 'recommend':{
       const id=key||p.key;
-      if(id==='DEPOT')startDispatch(id,INITIAL);else panel('compose',id,{counts:countsOf(recommend(state,id))});break;
+      if(FRONT[id]&&layer==='battle'&&tactical.done)land('region');
+      panel('compose',id,{counts:countsOf(recommend(state,id))});break;
     }
     case 'more':case 'less':{
       if(!p?.counts)break;
@@ -267,15 +326,12 @@ function input(action,key){
       if(n>=0&&n<=available(state).filter(u=>u.type===key).length){p.counts[key]=n;refresh();}break;
     }
     case 'dispatch':startDispatch(key,formation(p.counts));break;
-    case 'return':{
-      const id=state.lastReport.nodeId;
-      land(id==='DEPOT'||id==='RAILYARD'?'city':'region');
-      if(id==='PORT'&&state.nodes.PORT.cleared)notify('北部边境已揭开 · 联盟区域预览');break;
-    }
+    case 'return':land('city');break;
     case 'retry':{
-      const id=state.lastReport.nodeId;record('retry',{nodeId:id});
-      if(id==='RAILYARD'){land('region');input('compose',id);}
-      else startDispatch(id,retrySquad,id==='DEPOT'&&!state.nodes.DEPOT.cleared);break;
+      const id=state.lastReport.nodeId;
+      if(FRONT[id])input('compose',id);
+      else launchIntro(INTRO.find(stage=>stage.def.id===id));
+      break;
     }
   }
 }
@@ -292,6 +348,10 @@ function bind(){
   field.addEventListener('pointerdown',e=>{
     if(drag||p||!e.isPrimary||e.button!==0)return;
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:e.clientX,b:e.clientY,pan:false};field.setPointerCapture(e.pointerId);
+    if(layer==='battle'&&!tactical.done){
+      const r=field.getBoundingClientRect();
+      drag.card=tactical.view.pick(tactical.game,e.clientX-r.left,e.clientY-r.top).card;
+    }
   });
   field.addEventListener('pointermove',e=>{
     if(!drag||e.pointerId!==drag.id)return;
@@ -302,10 +362,10 @@ function bind(){
   });
   function end(e){
     if(!drag||drag.id!==e.pointerId)return;
-    const click=e.type==='pointerup'&&!p&&!drag.pan&&Math.hypot(e.clientX-drag.a,e.clientY-drag.b)<9;drag=null;
+    const card=drag.card,click=e.type==='pointerup'&&!p&&!drag.pan&&Math.hypot(e.clientX-drag.a,e.clientY-drag.b)<9;drag=null;
     if(!click)return;
     const r=field.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    if(layer==='battle')tactical.command(tactical.view.pick(tactical.game,x,y));
+    if(layer==='battle')tactical.command(card?{card}:tactical.view.pick(tactical.game,x,y));
     else{const id=scenes[layer].model.pick(x,y);if(id)entity(id);}
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(name,end);
@@ -324,12 +384,6 @@ function frame(stamp){
     const now=Date.now();
     if(rawBad===null){
       updateJobs(now);
-      const a=state.active;
-      if(a&&layer!=='battle'){
-        const elapsed=now-a.startedAt;
-        if(a.mode==='auto'&&elapsed>=RULES.autoMs){complete({battleId:a.battleId});land('region');report();}
-        else if(a.mode==='manual'&&elapsed>=RULES.manualMs){enterBattle();if(!document.hasFocus())pause();}
-      }
     }
     if(layer==='battle'){
       if(!p||dirty)tactical.draw(p?0:delta,renderer);
@@ -354,8 +408,17 @@ function inspect(){
   const g=tactical.game,v=tactical.view;
   return {screen:layer,panel:p?.type||null,node:g?.nodeId,blue:g?.units.filter(u=>u.team==='blue'&&u.hp>0).length,
     supply:g?.supply,elapsed:g?.elapsed,command:g?.command.mode,target:g?.command.target,tick:g?.command.tick,
+    ...(g?.front?{front:{...g.front,hp:g.baseHp,gates:g.level.gates.map(q=>({...q,screen:v.point(q,.3)})),baseScreen:v.point(g.level.base,1)}}:{}),
+    ...(g?.muster?{muster:{...g.muster,base:g.baseHp,baseScreen:v.point(g.level.base,1.5)}}:{}),
+    ...(g?.factory?{factory:{...g.factory,base:g.baseHp,baseScreen:v.point(g.level.base,1.5),
+      cards:g.factory.cards.map(card=>({...card,screen:v.point(card,cardHeight(card,g.elapsed,reduce()))})),
+      barriers:g.factory.barriers.map(b=>({...b,screen:v.point(b,.9)})),
+      sites:g.factory.sites.map(s=>({...s,screen:v.point(s,.5)}))}}:{}),
+    ...(g?.snow?{snow:{gate:g.snow.gate.hp,base:g.baseHp,sent:g.snow.sent,peak:g.snow.peak,
+      red:g.snow.sent-g.kills,earned:{...g.snow.earned},defeated:{...g.snow.defeated},runner:g.snow.runner?.id,
+      cards:g.snow.cards.map(q=>({id:q.id,type:q.type,x:q.x,z:q.z,ground:v.point(q),screen:v.point(q,cardHeight(q,g.elapsed,reduce()))}))}}:{}),
     free:!!v.free,camera:[v.cx,v.cz],points:g?.captures.map(cp=>({...cp,screen:v.point(cp,.8)})),
-    units:g?.units.map(u=>({id:u.id,type:u.type,team:u.team,hp:u.hp,x:u.x,z:u.z,temporary:u.temporary,screen:v.point(u,.56)})),
+    units:g?.units.map(u=>({id:u.id,type:u.type,team:u.team,hp:u.hp,x:u.x,z:u.z,temporary:u.temporary,commander:u.commander,cardId:u.cardId,screen:v.point(u,.56)})),
     fps,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:{...renderer.info.memory},loadMs,
     audio:{context:radio.context?.state??'locked',muted:radio.muted,samples:radio.bank.size},
     state:JSON.parse(JSON.stringify(state))};
@@ -364,14 +427,24 @@ function boot(){
   renderer=new T.WebGLRenderer({canvas:field,antialias:false,alpha:false,stencil:false,powerPreference:'high-performance'});
   paint();tactical=new Tactical(renderer,{radio,record,save,reduce,notify,flag,flags:()=>state.flags,complete,report});bind();
   let raw=null;
-  try{raw=localStorage.getItem(SLOT);}catch{storage=false;$('offline').hidden=false;}
-  if(raw===null){begin();}
+  try{
+    raw=localStorage.getItem(SLOT);
+    if(raw===null){
+      // 只清理本游戏旧版的进度键，保留当前版本的其他试玩进度。
+      for(const key of ['opening.v1','front.v1','p0.v1','tf01.v1','tf02.v1','tf03.v1','tf01.v2','tf02.v2','tf03.v2'])
+        localStorage.removeItem('pixel-legion.'+key);
+    }
+  }catch{storage=false;$('offline').hidden=false;}
+  if(raw===null)begin();
   else{
-    try{state=restore(raw);}catch{rawBad=raw;}
-    if(rawBad!==null){state=fresh();panel('corrupt');}
+    try{state=factoryState(raw,matchMedia('(prefers-reduced-motion: reduce)').matches);}catch{rawBad=raw;}
+    if(rawBad!==null){state=factoryState(null,false);panel('corrupt');}
     else{
-      preferences();const aborted=!!JSON.parse(raw).active;
-      record('demo_start',{newGame:false,aborted});land('city',true);panel('continue','',{aborted});save();
+      preferences();
+      if(guided())launchIntro(nextIntro(state));
+      else if(frontStart){land('region',true);panel('chapter','',{index:chapterIndex()});}
+      else land('city',true);
+      save();
     }
   }
   if(new URLSearchParams(location.search).has('inspect'))window.legion=inspect;

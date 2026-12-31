@@ -1,0 +1,34 @@
+.front-nav,.front-row{display:flex;align-items:center;gap:2.7cqw}
+.front-nav{justify-content:space-between;background:#0a2133;border-radius:5px;color:#9ae8ff}
+.front-nav button{width:12cqw;min-height:40px;color:white;font:900 7cqw/1 var(--mono)}
+.front-nav button:disabled{opacity:.24}
+.front-row{padding:2.5cqw 2.85cqw;border:1px solid #4a6e82;background:#0b2539;border-radius:6px;text-align:left;min-height:15cqw}
+.front-row b{font:900 5.4cqw var(--mono);color:#9be9ff}
+.front-row span{flex:1;display:grid;gap:1cqw;font-size:4.15cqw}
+.front-row small{font-size:3.23cqw;color:#b8d1e1;font-weight:500}
+.front-row.current{border-color:#ffcd58;background:linear-gradient(110deg,#215471,#18364a);box-shadow:inset 3px 0 #ffcd58}
+.front-row.current b{color:#ffda79}
+.front-row:disabled{opacity:.6}
+.front-row strong{white-space:nowrap;font-size:3.5cqw}
+#app[data-mission^="F"] #objective{width:64cqw;padding:1.85cqw 2.2cqw;gap:1.2cqw;white-space:nowrap}
+#app[data-mission^="F"] #objective-copy{display:flex;align-items:center;gap:1cqw;font-size:3.4cqw}
+#app[data-mission^="F"] #objective-copy.alert{color:#ff9278}
+#app[data-mission^="F"] .squad-line{top:calc(var(--top) + 17.8cqw);font-size:4cqw;min-height:32px}
+#app[data-mission^="F"] #targets{top:calc(var(--top) + var(--button) + 2cqw)}
+#app[data-mission^="F"] .waypoint{min-height:max(39px,10.25cqw);gap:1cqw;padding:1.4cqw 1.8cqw}
+#app[data-mission^="F"] .waypoint.danger{background:#842735;border-color:#ff8e68;color:#fff}
+#front-gates{inset:0;position:absolute;pointer-events:none}
+#front-gates button{position:absolute;top:0;left:0;width:28cqw;min-height:42px;background:linear-gradient(#1269a2,#0f3a5c);border:2px solid #77f4ff;border-radius:5px;box-shadow:0 3px #07162499;display:grid;gap:.5cqw;padding:1.4cqw 0;font-size:3.65cqw;text-shadow:0 1px 2px #021627}
+#front-gates button.power{background:linear-gradient(#a44916,#64203a);border-color:#ffda6c}
+#front-gates button.active{outline:2px solid #fff}
+#front-gates small{font:700 2.95cqw/1.25 var(--mono);color:#ffefae}
+#front-gates button:disabled{pointer-events:none}
+#app[data-mission^="F"] #mission-name{font-size:3.65cqw;justify-self:start}
+#app[data-mission^="F"] #learning{display:none}
+
+.chapter-results{display:grid;border:1px solid #43718a;background:#092436;border-radius:6px;padding:0 3cqw}
+.chapter-results div{display:flex;align-items:center;gap:3cqw;min-height:12cqw;font-weight:800}
+.chapter-results div+div{border-top:1px solid #35566c}
+.chapter-results b{font:900 4.4cqw var(--mono);color:#8de3fb}
+.chapter-results strong{margin-left:auto;color:#ffcf58;letter-spacing:.5cqw}
+.chapter-results i{color:#42596c;font-style:normal}

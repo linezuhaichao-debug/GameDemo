@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Batch, grove } from './voxel.js';
-import { ORDER, RULES } from './rules.js';
+import {CHAPTER_IDS as ORDER,chapterStatus} from './frontMaps.js';
 
 // 斜向的航道贯穿六岛。u/v 是沿镜头水平和纵深的米数；岛上建筑仍按
 // 世界 X/Z 排列。道路折向岛内的车站，不从建筑或 HUD 标签底下穿过。
@@ -133,7 +133,7 @@ function atlas(random) {
 // 每座岛用同一张岸线表生成岩层、草皮、海泡和可变色的领土轮廓。
 function coast(site, rows, color, b, edge, map, random, territory) {
   const {x,z,id} = site;
-  const snow = id==='NORTH', quay=id==='PORT', river=id==='BRIDGE';
+  const snow = id==='C9', quay=id==='C8', river=id==='C6';
   const count=rows.length/2, start=z-count*.25;
   const ledges = [];
   for(let i=0;i<count;i++) {
@@ -278,59 +278,43 @@ function town(b,team) {
   cottage(b,1.86,1.84,.77,'#DC633D');
   for(let i=0;i<5;i++)b(.04,SEA+.012,.075*i,.59,.056,.073,i%2?'#218EAA':'#6DCCCB');
 }
-function freight(b) {
-  // 长机罩、短驾驶舱、排障器和两个装箱平车。
-  for(let i=0;i<3;i++) {
-    const x=1.39-i*1.39;
-    b(x,.08,0,1.396,.12,.66,INK);
-    for(const s of SIDES) b(x+.417*s,0,0,.235,.17,.74,NAVY);
-    if(i) { cargo(b,x,.2,0,1.25,i===1?'#F39B30':'#168888');continue; }
-    b(x,.2,0,1.32,.32,.73,'#F86321');b(x,.3,0,1.34,.073,.74,PAPER);
-    b(x-.31,.51,0,.61,.38,.725,INK);windows(b,x-.31,.53,.373,.58,2);
-    b(x-.31,.89,0,.747,.106,.827,PAPER);b(x-.31,.99,0,.67,.057,.78,ORANGE);
-    b(x+.21,.516,0,.45,.074,.54,GOLD);b(x+.23,.59,0,.184,.22,.25,NAVY);
-    for(const s of SIDES)b(x+.69,.306,s*.225,.08,.127,.136,GOLD);
+function fortress(b,team){
+  b(0,0,0,3.55,.2,2.78,'#64534E');
+  b(0,.2,-.48,2.29,1.33,1.53,'#A5573E');
+  b(0,1.53,-.48,2.45,.18,1.68,INK);
+  team(0,1.71,-.48,2.22,.22,1.46,'#FFFFFF');
+  for(const side of SIDES){
+    const x=side*1.42;
+    b(x,.2,.14,.85,1.42,2.14,'#A47258');
+    b(x,1.62,.14,1,.16,2.24,CREAM);
+    for(let j=0;j<4;j++)b(x,1.78,-.75+j*.58,.86,.24,.31,'#CA8F60');
+    b(x,.75,1.22,.43,.39,.1,INK);
+    b(x,.85,1.28,.13,.21,.045,GOLD);
+    b(side*.85,.2,1.02,.64,1.15,.42,'#CA7A52');
+    team(side*.85,.6,1.25,.36,.65,.06,'#FFFFFF');
   }
+  b(0,.21,.91,1.18,1.1,.56,INK);
+  b(0,1.3,1,2.48,.21,.52,CREAM);
+  for(let i=-2;i<=2;i++)b(i*.2,.27,1.2,.072,.99,.075,STEEL);
+  b(0,.035,1.68,1.56,.12,.66,'#BD9673');
 }
-function yard(b,team) {
-  b(0,.001,0,5.75,.058,1,'#856853');
-  for(let i=-10;i<=10;i++) b(i*.27,.059,0,.158,.036,.937,'#61463B');
-  for(const s of SIDES) {
-    b(0,.095,s*.251,5.78,.044,.094,SILVER);
-    b(s*2.71,0,.53,.1,.78,.102,STEEL); b(s*2.71,.78,.53,.156,.165,.156,GOLD);
+function gates(b,team){
+  b(0,.012,.13,3.91,.105,3.63,'#636976');
+  for(const side of SIDES){
+    const x=side*.91,c=side<0?'#30BDEE':'#F16D38';
+    b(x,.119,.09,1.56,.04,3.49,INK);
+    for(const j of [-1,1]){
+      b(x+j*.72,.14,-.15,.21,1.98,.48,NAVY);
+      b(x+j*.72,.19,.1,.125,1.79,.045,c);
+      b(x+j*.72,.15,-.15,.32,.41,.64,STEEL);
+    }
+    b(x,1.71,-.15,1.59,.68,.47,c);
+    b(x,2.36,-.15,1.7,.1,.56,PAPER);
+    b(x,2.01,.1,.51,.12,.052,PAPER);
+    b(x,2.01,.1,.12,.48,.055,PAPER);
+    for(let k=0;k<3;k++)for(const j of SIDES)b(x+j*.15,.17,.66+k*.36,.41,.045,.11,c,-j*.52);
+    team(x,.26,-1.6,1.28,.17,.21,'#FFFFFF');
   }
-  cottage(b,-.92,-1.12,.96,'#B14C39');
-  for(const s of SIDES)b(.89+s*.55,.01,-1.17,.106,1.28,.116,STEEL);
-  team(.89,1.29,-1.17,1.53,.125,1.17,'#FFFFFF');
-  cargo(b,.89,.035,-1.17,1.23,'#CD5232');
-  cargo(b,-.43,0,1.03,1.27,'#D48035');cargo(b,.93,0,1.03,1.27,'#437BAD');
-  cargo(b,.9,.601,1.03,1.12,'#F2AB40');
-}
-function port(b,team) {
-  b(.19,.012,-.18,3.37,.11,2.99,'#67757B');
-  b(-.36,.125,-.45,1.87,.86,1.65,CREAM);b(-.36,.985,-.45,2.05,.112,1.79,NAVY);
-  team(-.36,1.097,-.45,2.01,.14,1.72,'#FFFFFF');
-  b(-.36,1.237,-.45,1.58,.44,1.24,NAVY);windows(b,-.36,1.3,.21,1.49,3);
-  b(-.36,1.67,-.45,1.78,.131,1.46,PAPER);
-  team(-.36,1.8,-.45,1.64,.124,1.34,'#FFFFFF');
-  antenna(b,-.87,1.924,-.79);
-  windows(b,-.47,.41,.41,1.5,3);
-  // 岸桥在码头外伸，吊具和货箱一起升降。
-  b(2.94,SEA,0,.95,1.12,3.93,STEEL);
-  for(const s of SIDES) {
-    const x=1.58+s*.55;
-    b(x,.13,.006,.229,2.14,.258,ORANGE);
-    b(x,.13,.006,.336,.53,.413,INK);
-    b(x,.66,.006,.344,.152,.422,GOLD);
-    for(let i=0;i<7;i++) b(1.58+s*(i-3)*.153,.78+i*.185,.046,.17,.235,.12,GOLD);
-    b(2.31,2.12,.24*s,3.93,.19,.155,GOLD);
-    b(2.31,2.54,.24*s,3.93,.111,.151,ORANGE);
-  }
-  for(let j=0;j<10;j++)b(.525+.39*j,2.31,0,.11,.26,.56,GOLD);
-  b(.66,2.01,0,.753,.57,.77,ORANGE);b(1.71,2.639,0,.68,.19,.636,GOLD);
-  b(1.71,2.83,0,.537,.36,.575,NAVY);b(1.71,3.19,0,.67,.107,.628,PAPER);
-  for(let j=0;j<5;j++)b(3.35,.07,-1.52+.75*j,.19,.174,.259,j%2?INK:GOLD);
-  cargo(b,.14,.13,.98,1.24,'#1D968E');cargo(b,1.65,.13,.98,1.24,'#E96439');
 }
 function north(b,team) {
   peak(b,-.98,-1.21,.93);peak(b,.78,-1.54,.65);
@@ -348,7 +332,7 @@ function north(b,team) {
   for(let i=-2;i<=2;i++) b(i*.278+.1,.76,.36,.18,.214,1.067,'#D2E5E8');
   team(.1,.071,.976,.91,.073,.156,'#FFFFFF');
 }
-const BUILD = [hq,depot,town,yard,port,north];
+const BUILD = [hq,depot,town,fortress,gates,north];
 
 const FORESTS = [
   [[-1.82,-1.37,.68],[-1.09,-1.81,.59,'oak'],[.11,-2.14,.57],[2.65,-.42,.51],[2.21,1.35,.49,'pink'],[1.23,1.95,.36,'oak']],
@@ -378,28 +362,6 @@ function flag(b) {
   b(.86,1.29,.0,.22,.21,.132,'#FFFFFF');
 }
 
-function armor(b,i) {
-  // 履带车、两辆轻装甲和后勤车共享朝向：车头沿局部 +Z。
-  const cab=i===3;
-  b(0,0,0,.81,.031,1.05,'#22364A');
-  for(const side of SIDES) {
-    b(side*.31,.027,0,.173,.206,.99,INK);
-    for(let k=-2;k<=2;k++) b(side*.336,.086,k*.172,.165,.141,.095,STEEL);
-    b(side*.298,.227,0,.183,.068,.92,SKY);
-    b(side*.243,.279,.417,.114,.095,.105,GOLD);
-  }
-  b(0,.176,0,.624,.214,.91,'#1269DA');
-  if(cab) {
-    b(0,.39,.2,.6,.24,.374,GLASS);b(0,.63,.22,.64,.06,.394,PAPER);
-    b(0,.39,-.23,.54,.236,.453,ORANGE);
-  } else {
-    b(0,.39,-.037,.51,.228,.516,SKY);b(0,.618,-.037,.414,.056,.447,'#2AA2F9');
-    b(0,.449,.398,.095,.105,.508,NAVY);b(0,.469,.66,.127,.106,.17,STEEL);
-    b(-.12,.674,-.04,.076,.031,.358,PAPER);
-    if(!i){b(.164,.596,-.183,.061,.64,.065,INK);b(.369,1.062,-.183,.46,.188,.064,SKY);b(.232,1.072,-.145,.093,.119,.021,PAPER);}
-  }
-}
-
 export class RegionScene {
   constructor(scene) {
     if(!scene || typeof scene.add!=='function') throw new TypeError('RegionScene(scene): scene.add() is required');
@@ -413,7 +375,6 @@ export class RegionScene {
     this._makeRoads(map);
     map.finish(this.root);
     this._makeCloudsAndWater(random);
-    this._convoy=[0,1,2,3].map(i=>blocks(this.root,'车队/'+i,b=>armor(b,i)));
     this.resize(390,844);
     this.draw(null,0,0,EMPTY);
   }
@@ -487,11 +448,6 @@ export class RegionScene {
     }
     put(this.root,terrain.mesh(),'岛礁 · 风化砂岩');
     put(this.root,props.mesh(),'林地与六处地标');
-    this.train=blocks(this.root,'橘色货列',freight);
-    this.hoist=blocks(this.root,'港湾吊具',b=>cargo(b,0,0,0,1.04,'#E57836'));
-    this.cable=blocks(this.root,'吊臂钢索',b=>{
-      for(const s of SIDES)b(.33*s,0,0,.054,1,.068,INK);
-    });
     this.focus=blocks(this.root,'选中地块 · 角标',b=>{
       for(const s of SIDES) for(const t of SIDES){
         b(s*1.71,.06,t*1.86,.74,.092,.155,GOLD);
@@ -559,47 +515,22 @@ export class RegionScene {
       const n=this._nodes[i],a=this._anchors[i];
       if(Math.abs(a.x-x)<=48&&Math.abs(a.y-y)<=19)return a.id;
       const u=(x-n.sx)/this.pp,v=(y-n.sy)/this.pp;
-      if(i===4 && u>1.26 && u<4.32 && v>-2.24 && v<.72)return n.id;
       const d=(u/3.1)**2+((v+.29)/2.72)**2;
       if(d<score) {score=d;best=n.id;}
     }
     return best;
   }
   _owner(state,id) {
-    if(id==='HOME') return 'blue';
-    const s=state?.nodes?.[id];
-    if(s?.cleared||s?.owner==='blue') return 'blue';
-    if(s?.owner==='red') return 'red';
-    return 'gray';
-  }
-  _march(active,target,extra,t) {
-    const auto=active?.mode==='auto', duration=auto?RULES.autoMs:RULES.manualMs;
-    const p=clamp(extra.progress??(((extra.now-active?.startedAt)/duration)||0));
-    const fraction=auto?clamp(Math.min(p,1-p)/.4):p;
-    const turn=auto?smooth(clamp((p-.49)/.11)):0;
-    const length=target>0&&target<5?this._nodes[target].distance:0;
-    const path=this._path;
-    for(let j=0;j<this._convoy.length;j++) {
-      const car=this._convoy[j];
-      // 每辆车独立按弧长采样，首尾折返沿同一条路线，不在转弯时横穿海面。
-      const d=fraction*length-j*1.17;
-      car.visible=length>0 && d>=0 && j<(active?.types?.length??4);
-      if(!car.visible)continue;
-      let left=0,right=path.length-1;
-      while(right-left>1){const m=(left+right)>>1;if(path[m].d<d)left=m;else right=m;}
-      const a=path[left],b=path[right],f=(d-a.d)/(b.d-a.d),dx=b.x-a.x,dz=b.z-a.z;
-      car.position.set(a.x+dx*f,ROAD+.032+.009*Math.sin(t*11+j),a.z+dz*f);
-      car.rotation.y=Math.atan2(dx,dz)+turn*Math.PI;
-      car.scale.setScalar(j===0?1.05:.88*smooth(clamp(d/.38)));
-    }
+    if(!state)return 'gray';
+    const chapter=chapterStatus(state,Number(id.slice(1)));
+    return chapter.done?'blue':chapter.locked?'gray':'red';
   }
   draw(state,time=0,dt=0,extra=EMPTY) {
     const reduced=extra.reduce===true,t=reduced?0:time;
-    const active=state?.active, target=ORDER.indexOf(active?.nodeId);
-    const preview=this._owner(state,'PORT')==='blue';
+    const preview=this._owner(state,'C9')!=='gray';
     this.focus.visible=false;
     for(let i=0;i<this._nodes.length;i++) {
-      const n=this._nodes[i], owner=i===5?(preview?'preview':'gray'):this._owner(state,n.id);
+      const n=this._nodes[i], owner=this._owner(state,n.id);
       if(n.owner!==owner) {
         n.owner=owner;
         n.flag.material.color.setHex(TEAM[owner]);n.land.material.color.setHex(TEAM[owner]);
@@ -609,10 +540,10 @@ export class RegionScene {
       n.flag.rotation.y=.22+.22*Math.sin(t*3.1+i);
       if(n.road) {
         const captured=owner==='blue'&&this._nodes[i-1].owner==='blue';
-        n.road.visible=captured||target>=i||owner==='preview';
-        n.road.material.color.setHex(captured?0x32adff:owner==='preview'?TEAM.preview:0x72edf7);
+        n.road.visible=owner!=='gray';
+        n.road.material.color.setHex(captured?0x32adff:TEAM.preview);
       }
-      if(n.id===extra.selected||i===target) {
+      if(n.id===extra.selected) {
         this.focus.position.set(n.x,.032+.04*Math.sin(t*4),n.z);
         this.focus.visible=true;
       }
@@ -620,11 +551,6 @@ export class RegionScene {
     this.gate.visible=!preview;
     this.fog.position.set(Math.sin(t*.17)*.69,0,preview?-3.2:0);
     this.fog.material.opacity=reduced?.09:preview?.08:.34;
-    const yard=this._nodes[3], port=this._nodes[4];
-    this.train.position.set(yard.x-.46+.21*Math.sin(t*.54),.145,yard.z);
-    this.hoist.position.set(port.x+3.68,.52+.224*Math.sin(t*1.03),port.z);
-    this.cable.position.copy(this.hoist.position);this.cable.position.y+=.45;
-    this.cable.scale.y=2.47-this.cable.position.y;
     this.radar.rotation.y=.67*t;
     // 小窗或降低动态时不逐帧重写海面实例。
     const tick=reduced?0:Math.floor(t*24);
@@ -640,7 +566,6 @@ export class RegionScene {
       }
       water.instanceMatrix.needsUpdate=true;
     }
-    this._march(active,target,extra,t);
   }
   dispose() {
     if(!this.root)return;
@@ -651,6 +576,6 @@ export class RegionScene {
       if(o.isInstancedMesh)o.dispose();
     });
     this.root.clear();this.root=null;
-    this._nodes.length=this._path.length=this._convoy.length=this.waves.length=0;
+    this._nodes.length=this._path.length=this.waves.length=0;
   }
 }

@@ -15,6 +15,16 @@
     <span><i data-icon="power"></i><b id="power">394</b><small>军团战力</small></span>
   </div>
   <section id="battle-hud" hidden>
+    <div id="snow-hud" hidden>
+      <div class="plate strength" aria-label="指挥中心 · 实时兵力">
+        <div class="match"><span class="blue-side">蓝军 <b id="blue-now">6</b><small id="blue-change"></small></span>
+          <i>VS</i><span class="red-side"><small id="red-change"></small><b id="red-now">12</b> 红军</span></div>
+        <div class="balance"><div id="blue-share"></div></div>
+        <div class="radio-line"><i data-icon="radio" aria-label="指挥中心"></i><b id="snow-message"></b></div>
+      </div>
+      <b id="snow-clock" class="plate"></b>
+      <div id="first-drop" class="gold" hidden><i data-icon="helmet"></i><strong>+4</strong> 步兵</div>
+    </div>
     <div id="objective" class="plate"><span id="mission-tag"></span><b id="mission-name"></b><strong id="clock"></strong><small id="objective-copy"></small></div>
     <div class="squad-line plate"><i data-icon="helmet"></i><b id="survivors"></b><span id="temps"></span><i data-icon="box"></i><b id="supply"></b></div>
     <div id="targets"></div>

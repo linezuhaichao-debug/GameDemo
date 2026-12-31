@@ -30,7 +30,7 @@ test('fresh creates the initial persistent campaign state', () => {
   const state = fresh(1234);
 
   assert.deepEqual(state.wallet, { alloy: 30, energy: 20 });
-  assert.equal(state.schemaVersion, 1);
+  assert.equal(state.schemaVersion, 3);
   assert.equal(state.active, null);
   assert.equal(state.training, null);
   assert.deepEqual(state.army.map((unit) => unit.type), [
@@ -39,7 +39,7 @@ test('fresh creates the initial persistent campaign state', () => {
   assert.equal(state.buildings.hq.level, 1);
   assert.equal(state.buildings.workshop.level, 0);
   assert.equal(state.buildings.training.level, 0);
-  assert.deepEqual(Object.keys(state.nodes), ['HOME', 'DEPOT', 'BRIDGE', 'RAILYARD', 'PORT', 'NORTH']);
+  assert.deepEqual(Object.keys(state.nodes), ['HOME', 'DEPOT', 'BRIDGE', 'PORT', 'NORTH']);
 });
 
 test('initial command centre controls group and inventory limits', () => {
@@ -54,7 +54,7 @@ test('only the fixed six-unit M01 squad can leave at the start', () => {
   const state = fresh(0);
   assert.equal(campaign.lockReason(state, 'DEPOT'), '');
   assert.deepEqual(campaign.recommend(state, 'DEPOT'), squad);
-  for (const id of ['HOME', 'BRIDGE', 'RAILYARD', 'PORT', 'NORTH', 'UNKNOWN']) {
+  for (const id of ['HOME', 'BRIDGE', 'PORT', 'NORTH', 'UNKNOWN']) {
     assert.ok(campaign.lockReason(state, id));
     refused(state, () => campaign.dispatch(state, id, squad, 0));
   }
@@ -73,43 +73,21 @@ test('only the fixed six-unit M01 squad can leave at the start', () => {
   refused(state, () => campaign.dispatch(state, 'DEPOT', squad, 0));
 });
 
-test('automatic dispatch resolves threshold deterministically and cannot settle early', () => {
-  const state = clearedBridge();
-  const { active } = success(campaign.dispatch(state, 'RAILYARD', squad, 120_000));
-  const request = { battleId: active.battleId };
-  refused(state, () => campaign.settle(state, request, 129_999));
-  refused(state, () => campaign.settle(state, { ...request, win: true }, 130_000));
-  const result = success(campaign.settle(state, request, 130_000));
-  assert.equal(result.report.mode, 'auto');
-  assert.equal(result.report.win, false);
-  assert.equal(result.report.reason, '出战战力不足');
-  assert.equal(result.report.stars, 0);
-  assert.deepEqual(result.report.reward, { alloy: 0, energy: 0 });
-  assert.equal(state.flags.FIRST_AUTO, undefined);
-  assert.ok(state.army.every(unit => unit.status === 'AVAILABLE'));
-  refused(state, () => campaign.settle(state, request, 131_000));
+test('出征必须提交战场目标，等待不会自动结算',()=>{
+  const s=clearedBridge();
+  refused(s,()=>campaign.dispatch(s,'RAILYARD',squad,120000));
+  const {active}=success(campaign.dispatch(s,'BRIDGE',squad,120000));
+  assert.equal(active.mode,'manual');
+  refused(s,()=>campaign.settle(s,{battleId:active.battleId},150000));
+  assert.equal(s.active.battleId,active.battleId);
 });
 
-test('automatic victory uses the shared unit power threshold and pays only once', () => {
-  const state = clearedBridge();
-  success(campaign.train(state, 'scout', 120_000));
-  campaign.tick(state, 124_000);
-  const types = [...squad, 'scout'];
-  assert.equal(campaign.dispatch(state, 'RAILYARD', types, 124_000).ok, true);
-  const battleId = state.active.battleId;
-  assert.equal(state.active.power, 465);
-  const first = success(campaign.settle(state, { battleId }, 134_000));
-  assert.equal(first.report.win, true);
-  assert.equal(first.report.firstClear, true);
-  assert.deepEqual(first.report.reward, { alloy: 80, energy: 40 });
-  assert.deepEqual(state.wallet, { alloy: 215, energy: 135 });
-  assert.equal(state.flags.FIRST_AUTO, true);
-  const replay = success(campaign.dispatch(state, 'RAILYARD', types, 135_000));
-  const { report } = success(campaign.settle(state, { battleId: replay.active.battleId }, 145_000));
-  assert.equal(report.win, true);
-  assert.equal(report.firstClear, false);
-  assert.deepEqual(report.reward, { alloy: 0, energy: 0 });
-  assert.deepEqual(state.wallet, { alloy: 215, energy: 135 });
+test('拒绝旧版本进度和旧出征记录',()=>{
+  const s=clearedBridge();
+  assert.throws(()=>campaign.restore(JSON.stringify({...s,schemaVersion:1})));
+  success(campaign.dispatch(s,'BRIDGE',squad,120000));
+  s.active.mode='auto';
+  assert.throws(()=>campaign.restore(JSON.stringify(s)));
 });
 
 test('dispatch rejects repeated unit types beyond the available inventory', () => {
@@ -315,7 +293,7 @@ test('manual results must truthfully satisfy the node objective contract', () =>
 test('restore abandons unfinished dispatches, preserving the previous checkpoint and training', () => {
   const state = clearedBridge();
   success(campaign.train(state, 'scout', 120_000));
-  const { active } = success(campaign.dispatch(state, 'RAILYARD', squad, 120_000));
+  const { active } = success(campaign.dispatch(state, 'BRIDGE', squad, 120_000));
   const saved = JSON.stringify(state);
   const restored = campaign.restore(saved, 121_000);
   assert.equal(restored.active, null);
@@ -324,7 +302,7 @@ test('restore abandons unfinished dispatches, preserving the previous checkpoint
   assert.equal(restored.army.at(-1).status, 'RESERVED');
   assert.deepEqual(restored.wallet, state.wallet);
   assert.deepEqual(restored.lastReport, state.lastReport);
-  assert.equal(restored.nodes.RAILYARD.cleared, false);
+  assert.equal(restored.nodes.BRIDGE.cleared, true);
   refused(restored, () => campaign.settle(restored, { battleId: active.battleId }, 140_000));
   const late = campaign.restore(saved, 140_000);
   assert.equal(available(late).length, 7);
@@ -368,29 +346,21 @@ test('canonical campaign path reaches M03 without any workshop production', () =
   assert.equal(active.power, 511);
   success(campaign.settle(state, { battleId: active.battleId, win: true, duration: 60, originalSurvivors: 8, temporaryUnitCount: 0, objectives: { captures: [{ id: 'bridge-supply', kind: 'supply', captured: true, progress: 1 }, { id: 'bridge-main', kind: 'main', captured: true, progress: 1 }], baseDestroyed: false } }, 119_000));
   assert.deepEqual(state.wallet, { alloy: 120, energy: 90 });
-  active = success(campaign.dispatch(state, 'RAILYARD', bridgeSquad, 119_000)).active;
-  success(campaign.settle(state, { battleId: active.battleId }, 129_000));
-  assert.deepEqual(state.wallet, { alloy: 200, energy: 130 });
   success(campaign.build(state, 'hq', 129_000));
   campaign.tick(state, 137_000);
-  assert.deepEqual(state.wallet, { alloy: 100, energy: 80 });
-  success(campaign.train(state, 'scout', 137_000));
-  campaign.tick(state, 141_000);
-  success(campaign.train(state, 'guardian', 141_000));
-  campaign.tick(state, 147_000);
-  assert.equal(state.army.length, 10);
-  assert.deepEqual(state.wallet, { alloy: 20, energy: 55 });
+  assert.deepEqual(state.wallet, { alloy: 20, energy: 40 });
+  assert.equal(state.army.length, 8);
   const portSquad = state.army.map(unit => unit.type);
   active = success(campaign.dispatch(state, 'PORT', portSquad, 147_000)).active;
-  success(campaign.settle(state, { battleId: active.battleId, win: true, duration: 115, originalSurvivors: 10, temporaryUnitCount: 0, objectives: { captures: [{ id: 'port-relay-west', kind: 'relay', captured: true, progress: 1 }, { id: 'port-relay-east', kind: 'relay', captured: true, progress: 1 }], baseDestroyed: true } }, 262_000));
-  assert.deepEqual(state.wallet, { alloy: 180, energy: 135 });
+  success(campaign.settle(state, { battleId: active.battleId, win: true, duration: 115, originalSurvivors: 8, temporaryUnitCount: 0, objectives: { captures: [{ id: 'port-relay-west', kind: 'relay', captured: true, progress: 1 }, { id: 'port-relay-east', kind: 'relay', captured: true, progress: 1 }], baseDestroyed: true } }, 262_000));
+  assert.deepEqual(state.wallet, { alloy: 180, energy: 120 });
   assert.equal(state.nodes.PORT.cleared, true);
   assert.equal(state.nodes.NORTH.cleared, false);
   assert.equal(state.flags.FINAL_WIN, true);
   const portActive = success(campaign.dispatch(state, 'PORT', portSquad, 263_000)).active;
   success(campaign.settle(state, { battleId: portActive.battleId, win: false, duration: 20, originalSurvivors: 5, temporaryUnitCount: 1, objectives: { captures: [{ id: 'port-relay-west', kind: 'relay', captured: true, progress: 1 }, { id: 'port-relay-east', kind: 'relay', captured: false, progress: .5 }], baseDestroyed: false } }, 283_000));
   assert.equal(state.nodes.PORT.bestStars, 3);
-  assert.deepEqual(state.wallet, { alloy: 180, energy: 135 });
+  assert.deepEqual(state.wallet, { alloy: 180, energy: 120 });
 });
 
 test('tactical settlement accepts a one-frame clock difference and rejects impossible future results', () => {
@@ -487,13 +457,13 @@ test('training reaches HQ inventory cap without reusing a completed unit id', ()
   assert.equal(campaign.restore(JSON.stringify(state), 125_000).army.length, 12);
 });
 
-test('A01 plus completed HQ2 opens M03, with only ten deployable slots for sixteen units', () => {
+test('completed HQ2 opens M03, with only ten deployable slots for sixteen units', () => {
   const state = fullBarracks();
-  const group = campaign.recommend(state, 'RAILYARD');
+  const group = campaign.recommend(state, 'PORT');
   assert.equal(group.length, 8);
   refused(state, () => campaign.dispatch(state, 'PORT', group, 125_000));
-  const { active } = success(campaign.dispatch(state, 'RAILYARD', group, 125_000));
-  success(campaign.settle(state, { battleId: active.battleId }, 135_000));
+  campaign.tick(state,135_000);
+  success(campaign.collect(state,135_000));
   refused(state, () => campaign.dispatch(state, 'PORT', group, 135_000));
   success(campaign.build(state, 'hq', 135_000));
   campaign.tick(state, 142_999);
@@ -502,21 +472,22 @@ test('A01 plus completed HQ2 opens M03, with only ten deployable slots for sixte
   campaign.tick(state, 143_000);
   assert.equal(groupCap(state), 10);
   assert.equal(inventoryCap(state), 16);
-  success(campaign.collect(state, 143_000));
+  campaign.tick(state,335_000);
+  success(campaign.collect(state,335_000));
   for (let i = 0; i < 4; i++) {
-    const start = 143_000 + i * 2000;
+    const start = 335_000 + i * 2000;
     success(campaign.train(state, 'rifle', start));
     campaign.tick(state, start + 2000);
   }
   assert.equal(state.army.length, 16);
-  refused(state, () => campaign.train(state, 'rifle', 151_000));
+  refused(state, () => campaign.train(state, 'rifle', 343_000));
   const types = campaign.recommend(state, 'PORT');
-  refused(state, () => campaign.dispatch(state, 'PORT', [...types, 'rifle'], 151_000));
-  const pending = success(campaign.dispatch(state, 'PORT', types, 151_000)).active;
+  refused(state, () => campaign.dispatch(state, 'PORT', [...types, 'rifle'], 343_000));
+  const pending = success(campaign.dispatch(state, 'PORT', types, 343_000)).active;
   assert.equal(pending.unitIds.length, 10);
   assert.equal(new Set(pending.unitIds).size, 10);
   assert.equal(available(state).length, 6);
-  assert.equal(available(campaign.restore(JSON.stringify(state), 151_001)).length, 16);
+  assert.equal(available(campaign.restore(JSON.stringify(state), 343_001)).length, 16);
 });
 
 test('restore preserves a valid in-flight checkpoint only long enough to return units', () => {

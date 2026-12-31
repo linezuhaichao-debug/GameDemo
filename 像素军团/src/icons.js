@@ -105,6 +105,13 @@ Object.assign(icons,{
   }},
   power(b){for(const x of [3,9]){b(x,5,6,8,'#d47d29');b(x,4,6,5,light);}b(2,2,14,5,gold);b(5,3,8,1,light);b(4,8,10,4,gold);b(6,12,6,2,gold);b(8,14,2,2,light);b(8,4,2,7,'#8e532b');b(6,7,6,2,'#8e532b');},
   settings(b){for(let j=0;j<4;j++){b(3,3,12,12,ice);b(7,1,4,16,ice);b(1,7,16,4,ice);}b(5,5,8,8,seam);b(7,7,4,4,aqua);},
+  radio(b){
+    b(8,5,2,11,gold);b(7,4,4,4,light);b(4,15,10,2,gold);
+    for(const s of [-1,1])for(let j=0;j<3;j++){
+      b(8+s*(5-j),10+j*2,2,2,gold);
+      for(const side of [-1,1])b(8+s*(8-j),5+side*j*2,2,2,ice);
+    }
+  },
   flag(b){b(2,1,3,16,ink);b(3,1,2,15,ice);b(5,2,7,7,gold);b(10,4,6,6,'#ef8c31');b(5,2,7,2,light);b(1,15,7,2,'#86b3ce');},
   city(b){b(2,7,14,10,ink);b(3,6,12,9,'#bcdde1');b(5,4,8,6,ice);b(4,5,10,3,blue);b(1,8,16,2,aqua);b(6,12,6,4,seam);b(8,1,2,4,ice);b(10,1,5,2,gold);},
   region(b){b(1,3,5,13,'#5ee1c2');b(6,2,5,13,'#ffe58f');b(11,3,6,13,'#65cedd');b(5,3,1,13,seam);b(11,3,1,12,seam);b(7,2,6,6,ink);b(8,3,4,4,'#ff8150');b(9,7,2,3,'#ff8150');b(9,4,2,2,light);},

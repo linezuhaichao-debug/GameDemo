@@ -1,6 +1,8 @@
+import {FRONT,frontNext} from './frontMaps.js';
+import {validFrontResult} from './frontProgress.js';
 import { BUILDINGS, INITIAL, NODES, ORDER, QUALITY, RULES, TYPES, UNIT_TYPES, power } from './rules.js';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 3;
 const validNow = now => Number.isSafeInteger(now) && now >= 0;
 
 function uniqueId() {
@@ -44,20 +46,25 @@ export function available(state) {
 }
 
 export function lockReason(state, nodeId) {
-  const node = NODES[nodeId];
+  const node = FRONT[nodeId]??NODES[nodeId];
   if (!node) return '未知区域';
+  if(FRONT[nodeId]){
+    if(state.active)return '已有军团正在出征';
+    if(!state.opening||!state.nodes.BRIDGE.cleared)return '通关指挥车亲征并完成首次训练';
+    return node.no>frontNext(state)?'先通过上一关':'';
+  }
   if (nodeId === 'HOME') return '指挥中心不能出征';
   if (nodeId === 'NORTH') return '北部区域尚未开放';
   if (state.active) return '已有军团正在出征';
+  if (state.opening) return '请从战役地图选择关卡';
   if (nodeId === 'DEPOT') return '';
   if (nodeId === 'BRIDGE') {
     if (!state.nodes.DEPOT.cleared) return '先收复林间物资站';
     if (!state.flags.BUILD_TRAINING || !state.buildings.training.level) return '先修复训练中心';
     return '';
   }
-  if (nodeId === 'RAILYARD') return state.nodes.BRIDGE.cleared ? '' : '先收复环河桥镇';
   if (nodeId === 'PORT') {
-    if (!state.nodes.RAILYARD.cleared) return '先收复旧货场';
+    if (!state.nodes.BRIDGE.cleared) return '先收复环河桥镇';
     if (state.buildings.hq.level < 2) return '先将指挥中心升至 Lv.2';
     return '';
   }
@@ -65,17 +72,19 @@ export function lockReason(state, nodeId) {
 }
 
 export function recommend(state, nodeId) {
-  const node = NODES[nodeId];
+  const node = FRONT[nodeId]??NODES[nodeId];
   if (!node) return [];
   if (nodeId === 'DEPOT') return [...INITIAL];
-  return available(state).slice(0, Math.min(groupCap(state), node.cap)).map(unit => unit.type);
+  const army=available(state).map(unit=>unit.type);
+  if(FRONT[nodeId])army.sort((a,b)=>TYPES.indexOf(b)-TYPES.indexOf(a));
+  return army.slice(0, Math.min(groupCap(state), node.cap));
 }
 
 export function dispatch(state, nodeId, types, now = Date.now()) {
   if (!validNow(now)) return { ok: false, reason: '出征时间无效' };
   const lock = lockReason(state, nodeId);
   if (lock) return { ok: false, reason: lock };
-  const node = NODES[nodeId];
+  const node = FRONT[nodeId]??NODES[nodeId];
   if (!Array.isArray(types) || types.length === 0) return { ok: false, reason: '请选择出战部队' };
   if (types.some(type => !TYPES.includes(type))) return { ok: false, reason: '阵容包含未知兵种' };
   if (types.length > groupCap(state) || types.length > node.cap) return { ok: false, reason: '出战人数超过指挥上限' };
@@ -90,11 +99,10 @@ export function dispatch(state, nodeId, types, now = Date.now()) {
     chosen.push(pool.splice(index, 1)[0]);
   }
   const battleId = uniqueId();
-  const mode = node.mission === 'A01' ? 'auto' : 'manual';
   const active = {
     battleId, nodeId, types: [...types], unitIds: chosen.map(unit => unit.id),
     seed: Math.floor(Math.random() * 0x100000000), startedAt: now,
-    configVersion: RULES.version, mode, power: power(types),
+    configVersion: RULES.version, mode:'manual', power: power(types),
   };
   for (const unit of chosen) {
     unit.status = 'DEPLOYED';
@@ -112,45 +120,27 @@ function makeReport(state, result, now) {
   const active = state.active;
   if (!result || typeof result !== 'object' || result.battleId !== active.battleId) return { error: '战斗编号无效' };
   if (now < active.startedAt) return { error: '结算时间早于出征时间' };
-  const node = NODES[active.nodeId];
+  const node = FRONT[active.nodeId]??NODES[active.nodeId];
   const elapsed = (now - active.startedAt) / 1000;
-  let win;
-  let reason;
-  let duration;
-  let originalSurvivors;
-  let temporaryUnitCount;
-  let kills;
-  if (active.mode === 'auto') {
-    if (now - active.startedAt < RULES.autoMs) return { error: '自动战斗尚未完成' };
-    if (Object.keys(result).some(key => key !== 'battleId')) return { error: '自动战斗结果必须由派遣系统计算' };
-    duration = RULES.autoMs / 1000;
-    win = active.power >= node.threshold;
-    reason = win ? '战力达到旧货场门槛' : '出战战力不足';
-    originalSurvivors = win ? active.unitIds.length : 0;
-    temporaryUnitCount = 0;
-    kills = 0;
-  } else {
-    if (typeof result.win !== 'boolean') return { error: '战斗胜负结果无效' };
-    if (!Number.isFinite(result.duration) || result.duration < 0 || result.duration > node.limit + 1 / 30) return { error: '战斗时长超出有效范围' };
-    // 逻辑步与毫秒时钟的采样时间允许相差一帧。
-    if (result.duration > elapsed + 1 / 30 + 0.001) return { error: '结算时间早于战斗报告时长' };
-    if (!validCount(result.originalSurvivors, active.unitIds.length)) return { error: '永久部队存活数量无效' };
-    if (!validCount(result.temporaryUnitCount, RULES.combatCap - active.unitIds.length)) return { error: '临时部队数量无效' };
-    if (result.kills !== undefined && !validCount(result.kills, 9999)) return { error: '击杀数无效' };
-    if (result.objectives !== undefined && (result.objectives === null || typeof result.objectives !== 'object' || Array.isArray(result.objectives))) return { error: '任务目标状态无效' };
-    if (result.reason !== undefined && typeof result.reason !== 'string') return { error: '战斗结束原因无效' };
-    if (result.objectives === undefined) return { error: '缺少任务目标状态' };
-    const objectiveError = validateObjectives(active.nodeId, result.objectives, result.win);
-    if (objectiveError) return { error: objectiveError };
-    duration = result.duration;
-    win = result.win;
-    reason = result.reason || (win ? '任务目标完成' : '任务目标未完成');
-    originalSurvivors = result.originalSurvivors;
-    temporaryUnitCount = result.temporaryUnitCount;
-    kills = result.kills ?? 0;
-  }
+  if (active.mode !== 'manual') return { error: '无效出征方式' };
+  if (typeof result.win !== 'boolean') return { error: '战斗胜负结果无效' };
+  if (!Number.isFinite(result.duration) || result.duration < 0 || result.duration > node.limit + 1 / 30) return { error: '战斗时长超出有效范围' };
+  // 逻辑步与毫秒时钟的采样时间允许相差一帧。
+  if (result.duration > elapsed + 1 / 30 + 0.001) return { error: '结算时间早于战斗报告时长' };
+  if (!validCount(result.originalSurvivors, active.unitIds.length)) return { error: '永久部队存活数量无效' };
+  if (!validCount(result.temporaryUnitCount, RULES.combatCap - active.unitIds.length)) return { error: '临时部队数量无效' };
+  if (result.kills !== undefined && !validCount(result.kills, 9999)) return { error: '击杀数无效' };
+  if (result.objectives !== undefined && (result.objectives === null || typeof result.objectives !== 'object' || Array.isArray(result.objectives))) return { error: '任务目标状态无效' };
+  if (result.reason !== undefined && typeof result.reason !== 'string') return { error: '战斗结束原因无效' };
+  if (result.objectives === undefined) return { error: '缺少任务目标状态' };
+  const objectiveError = FRONT[active.nodeId]
+    ? (validFrontResult(active.nodeId,result.objectives,result.win,result.temporaryUnitCount,active.unitIds.length)?'':'前线目标与战报不一致')
+    : validateObjectives(active.nodeId, result.objectives, result.win);
+  if (objectiveError) return { error: objectiveError };
+  const {duration,win,originalSurvivors,temporaryUnitCount,kills=0}=result;
+  const reason=result.reason || (win ? '任务目标完成' : '任务目标未完成');
   const nodeState = state.nodes[active.nodeId];
-  const firstClear = win && !nodeState.firstRewardClaimed;
+  const firstClear = win && (FRONT[active.nodeId]?node.no===frontNext(state):!nodeState.firstRewardClaimed);
   const reward = firstClear ? { ...node.reward } : { alloy: 0, energy: 0 };
   const stars = win ? 1 + (originalSurvivors / active.unitIds.length >= 0.6 ? 1 : 0) + (duration <= node.suggested ? 1 : 0) : 0;
   return {
@@ -158,7 +148,7 @@ function makeReport(state, result, now) {
       battleId: active.battleId, nodeId: active.nodeId, mode: active.mode, win, reason,
       duration, originalSurvivors, originalCount: active.unitIds.length,
       temporaryUnitCount, firstClear, reward, stars, power: active.power, kills,
-      objectives: active.mode === 'auto' ? { power: active.power, threshold: node.threshold } : (result.objectives ?? {}),
+      objectives: result.objectives,
       startedAt: active.startedAt, completedAt: now,
     },
   };
@@ -197,13 +187,16 @@ export function settle(state, result, now = Date.now()) {
 
   state.wallet.alloy += report.reward.alloy;
   state.wallet.energy += report.reward.energy;
-  if (report.win) {
+  if(report.win&&FRONT[report.nodeId]){
+    const index=FRONT[report.nodeId].no-4;
+    state.frontStars??=[];
+    state.frontStars[index]=Math.max(state.frontStars[index]??0,report.stars);
+  }else if (report.win) {
     node.owner = 'blue';
     node.cleared = true;
     if (report.firstClear) node.firstRewardClaimed = true;
     node.bestStars = Math.max(node.bestStars, report.stars);
     if (report.nodeId === 'DEPOT') state.flags.FIRST_WIN = true;
-    if (report.nodeId === 'RAILYARD') state.flags.FIRST_AUTO = true;
     if (report.nodeId === 'PORT') state.flags.FINAL_WIN = true;
   }
   for (const unit of state.army) {
@@ -228,8 +221,8 @@ export function build(state, key, now = Date.now()) {
   if (building.endAt) return { ok: false, reason: '已安排建设，请等待完工' };
   const maxLevel = key === 'hq' ? 2 : 1;
   if (building.level >= maxLevel) return { ok: false, reason: '建筑已达到最高等级' };
-  if (key !== 'hq' && !state.nodes.DEPOT.cleared) return { ok: false, reason: '先收复林间物资站' };
-  if (key === 'hq' && !state.nodes.RAILYARD.cleared) return { ok: false, reason: '升级指挥中心需先收复旧货场' };
+  if (key !== 'hq' && !state.nodes.DEPOT.cleared) return { ok: false, reason: state.opening ? '先通过 03 指挥车亲征' : '先收复林间物资站' };
+  if (key === 'hq' && !state.nodes.BRIDGE.cleared) return { ok: false, reason: state.opening?'先完成首次训练':'先收复环河桥镇' };
   if (state.wallet.alloy < config.cost.alloy || state.wallet.energy < config.cost.energy) return { ok: false, reason: '资源不足' };
   state.wallet.alloy -= config.cost.alloy;
   state.wallet.energy -= config.cost.energy;
@@ -314,6 +307,12 @@ export function tick(state, now = Date.now()) {
       batch.endAt += UNIT_TYPES[batch.type].trainSec * 1000;
     } else state.training = null;
   }
+  // 前哨基地在厂区首胜时开放。首次训练结束后，区域图切换到前线章节。
+  if(state.opening && !state.nodes.BRIDGE.cleared && state.nodes.DEPOT.cleared &&
+     state.flags.MUSTER_CLEAR && state.flags.SNOW_CLEAR && state.flags.FIRST_TRAIN &&
+     workshop.level && state.buildings.training.level) {
+    Object.assign(state.nodes.BRIDGE,{cleared:true,owner:'blue',firstRewardClaimed:true,bestStars:1});
+  }
   return events;
 }
 
@@ -325,7 +324,8 @@ function requireSave(valid, field) {
   if (!valid) throw new Error(`存档无效：${field}`);
 }
 
-function validateSave(state) {
+// 新手战役共用基地、库存、队列校验；战报不套用旧战役的编队与奖励。
+export function validateSave(state, validateTutorialReport = null) {
   requireSave(record(state) && state.schemaVersion === SCHEMA_VERSION && isId(state.profileId), '版本或档案编号');
   requireSave(record(state.wallet) && natural(state.wallet.alloy) && natural(state.wallet.energy), '持久资源');
   const { settings } = state;
@@ -355,25 +355,27 @@ function validateSave(state) {
     const owner = node.cleared ? 'blue' : id === 'NORTH' ? 'gray' : 'red';
     return node.owner === owner && node.firstRewardClaimed === claimed && (node.bestStars > 0) === claimed;
   }), '区域归属与首奖');
-  const { HOME, DEPOT, BRIDGE, RAILYARD, PORT, NORTH } = state.nodes;
+  const { HOME, DEPOT, BRIDGE, PORT, NORTH } = state.nodes;
   const { hq, training, workshop } = state.buildings;
   requireSave(HOME.cleared && !NORTH.cleared && hq.level >= 1
     && (!BRIDGE.cleared || (DEPOT.cleared && training.level))
-    && (!RAILYARD.cleared || BRIDGE.cleared) && (!PORT.cleared || (RAILYARD.cleared && hq.level === 2))
+    && (!PORT.cleared || (!state.opening && BRIDGE.cleared && hq.level === 2))
     && (DEPOT.cleared || !(workshop.level || workshop.endAt || training.level || training.endAt))
-    && (RAILYARD.cleared || (hq.level === 1 && !hq.endAt))
+    && (BRIDGE.cleared || (hq.level === 1 && !hq.endAt))
     && (state.army.length === INITIAL.length || (training.level && workshop.level)), '区域解锁进度');
   requireSave(record(state.flags) && Object.values(state.flags).every(value => typeof value === 'boolean'), '战役标记');
   requireSave(Array.isArray(state.logs), '本地日志');
   requireSave(Array.isArray(state.settledBattleIds) && state.settledBattleIds.every(isId)
     && new Set(state.settledBattleIds).size === state.settledBattleIds.length, '已结算战斗');
   const report = state.lastReport;
-  if (state.settledBattleIds.length === 0) {
+  if (validateTutorialReport) {
+    requireSave(validateTutorialReport(state, report), '新手战报');
+  } else if (state.settledBattleIds.length === 0) {
     requireSave(report === null && !DEPOT.cleared, '初始战报');
   } else {
     const node = NODES[report?.nodeId];
     requireSave(record(report) && node?.cap > 0 && report.battleId === state.settledBattleIds.at(-1)
-      && report.mode === (node.mission === 'A01' ? 'auto' : 'manual')
+      && report.mode === 'manual'
       && typeof report.win === 'boolean' && typeof report.firstClear === 'boolean'
       && (!report.win || state.nodes[node.id].cleared) && (!report.firstClear || report.win)
       && validCount(report.originalCount, node.cap) && report.originalCount > 0
@@ -390,17 +392,16 @@ function validateSave(state) {
     && (!q || (ids[0] === q.unitId && validCount(q.count ?? 1, inventoryCap(state))
       && (q.count ?? 1) >= ids.length && reserved.every((unit, i) => unit.id === ids[i] && unit.type === q.type))), '训练预留');
   requireSave(state.active === null || (record(state.active) && isId(state.active.battleId)
-    && NODES[state.active.nodeId]?.cap > 0 && Array.isArray(state.active.types) && Array.isArray(state.active.unitIds)
+    && (FRONT[state.active.nodeId]??NODES[state.active.nodeId])?.cap > 0 && Array.isArray(state.active.types) && Array.isArray(state.active.unitIds)
     && state.active.types.length === state.active.unitIds.length && state.active.types.length > 0
     && state.active.types.every(type => TYPES.includes(type))
     && new Set(state.active.unitIds).size === state.active.unitIds.length
     && state.active.unitIds.every(id => state.army.some(unit => unit.id === id && unit.type === state.active.types[state.active.unitIds.indexOf(id)] && unit.status === 'DEPLOYED' && unit.lockedBattleId === state.active.battleId))
-    && ['manual', 'auto'].includes(state.active.mode) && Number.isSafeInteger(state.active.seed)
+    && state.active.mode === 'manual' && Number.isSafeInteger(state.active.seed)
     && natural(state.active.startedAt) && isId(state.active.configVersion)
     && !state.settledBattleIds.includes(state.active.battleId)
-    && state.active.mode === (NODES[state.active.nodeId].mission === 'A01' ? 'auto' : 'manual')
     && Math.round(power(state.active.types)) === state.active.power
-    && state.active.unitIds.length <= Math.min(groupCap(state), NODES[state.active.nodeId].cap)), '出征快照');
+    && state.active.unitIds.length <= Math.min(groupCap(state), (FRONT[state.active.nodeId]??NODES[state.active.nodeId]).cap)), '出征快照');
   requireSave(state.army.every(unit => unit.status !== 'DEPLOYED' || (state.active && unit.lockedBattleId === state.active.battleId))
     && state.army.filter(unit => unit.status === 'DEPLOYED').length === (state.active?.unitIds.length ?? 0), '部队锁定');
 }

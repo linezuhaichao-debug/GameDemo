@@ -3,6 +3,8 @@ import { MUZZLE } from './troops.js';
 
 // 32 px / 世界单位。短弹尾保留方向，最细的步枪弹芯也有约 1.5 px。
 const WEAPON = {
+  rocket: {width:.156,tail:2.3,speed:37,power:1.63},
+  heli: {width:.073,tail:1.82,speed:55,power:.79},
   rifle:    { width: .051, tail: 1.56, speed: 57, power: .62 },
   scout:    { width: .077, tail: 1.95, speed: 49, power: .91 },
   guardian: { width: .102, tail: 2.35, speed: 44, power: 1.22 }
@@ -159,7 +161,7 @@ export class Sparks {
     switch (e.kind) {
       case 'shot':
         if (!valid(e.unit) || e.unit.state === 'dead' || !valid(e.target)) return false;
-        this.shoot(e.unit, e.target); break;
+        this.shoot(e.unit, e.target,e.blast); break;
       case 'death': {
         const u = e.unit;
         if (!valid(u)) return false; // death 自身携带的单位已经是 dead。
@@ -178,6 +180,9 @@ export class Sparks {
         if (!Array.isArray(e.units)) return false;
         for (const u of e.units) if (valid(u) && u.state !== 'dead') this.signal(u, false);
         break;
+      case 'breach':
+        for(const dx of [-2.1,-.7,.7,2.1])this.explode(e.x+dx,.68,e.z,1,0,false);
+        break;
       case 'collapse':
         if (!valid(e)) return false;
         this.hqX = e.x; this.hqZ = e.z; this.start = this.time; this.stage = 0;
@@ -187,22 +192,26 @@ export class Sparks {
     return true;
   }
 
-  shoot(u, target) {
+  shoot(u, target,blast) {
     const gun = WEAPON[u.type] ?? WEAPON.rifle, bore = MUZZLE[u.type] ?? MUZZLE.rifle;
     const yaw = u.aim ?? u.angle ?? 0, dx = Math.sin(yaw), dz = Math.cos(yaw);
-    const reach = bore[1] - sat(u.recoil || 0) * bore[2];
-    const x = u.x + dx * reach, y = bore[0], z = u.z + dz * reach;
+    const scale = u.commander ? 1.3 : 1;
+    const reach = (bore[1] - sat(u.recoil || 0) * bore[2]) * scale;
+    const x = u.x + dx * reach, y = bore[0]*scale, z = u.z + dz * reach;
     const base = target.id === 'enemy-base';
     // 打在来弹一侧的外壳上，而不是被深度缓冲遮掉的车体/总部中心。
     const rx = x - target.x, rz = z - target.z;
     const radius = target.type === 'guardian' ? .61 : target.type === 'scout' ? .48 : .22;
     const edge = base ? Math.max(Math.abs(rx) / 2.33, Math.abs(rz) / 1.79) : Math.hypot(rx, rz) / radius;
     const k = 1 / Math.max(1.1, edge);
-    const tx = target.x + rx * k, tz = target.z + rz * k;
-    const ty = base ? .88 + this.rand() * .36 : target.type === 'guardian' ? 1.02 : target.type === 'scout' ? .86 : .89;
+    const wall=target.type==='wall';
+    const tx = wall?target.x+this.rand()*.88-.44:blast?.x??target.x + rx * k, tz = wall?target.z+1.24:blast?.z??target.z + rz * k;
+    const ty = wall?1.1+this.rand()*1.9:target.type==='heli'?2.42:base ? .88 + this.rand() * .36 : target.type === 'guardian' ? 1.02 : target.type === 'scout' ? .86 : .89;
     const distance = Math.hypot(tx - x, ty - y, tz - z);
     const flight = Math.max(.048, Math.min(.145, distance / gun.speed));
-    const s = this.shots.spawn(x, y, z, gun.width, flight + .042);
+    const s = this.shots.spawn(x, y, z, gun.width*(blast?1.75:1), flight + .042);
+    if(u.type==='rocket')this.explode(tx,ty,tz,1.05,flight,false);
+    if(blast)this.explode(tx,.42,tz,1.18,flight,false);
     s.vx = tx - x; s.vy = ty - y; s.vz = tz - z; s.yaw = yaw;
     s.length = distance; s.flight = flight; s.tail = gun.tail; s.power = gun.power;
     s.dir = Math.atan2(s.vx, s.vz); s.pitch = -Math.atan2(s.vy, Math.hypot(s.vx, s.vz));

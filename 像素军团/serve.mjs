@@ -3,8 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 
 const lan = process.argv.includes('--lan');
-const file = new URL('./dist/index.html', import.meta.url);
-const port = 8937;
+const entries={front:['./像素军团-第4关起试玩.html',8942],campaign:['./像素军团-九关战役.html',8943],tf02:['./像素军团-02雪线总攻.html',8939],tf03:['./像素军团-03指挥车亲征.html',8941],tf01:['./像素军团-01一人成军.html',8938],opening:['./像素军团-开场三关联玩.html',8940]};
+const trial = Object.keys(entries).find(k=>process.argv.includes('--'+k));
+const [path,port]=entries[trial]??['./dist/index.html',8937];
+const file = new URL(path, import.meta.url);
 const interfaces = Object.values(networkInterfaces()).flat().filter(n => n.family === 'IPv4' && !n.internal);
 const number = ip => ip.split('.').reduce((n, octet) => (n << 8) | Number(octet), 0);
 // Some offices use a non-RFC1918 local range. Limit requests to direct subnets,
@@ -21,7 +23,7 @@ const server = createServer(async (req, res) => {
     const data = await readFile(file);
     res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store', 'Content-Length':data.length });
     res.end(req.method === 'HEAD' ? undefined : data);
-  } catch { res.writeHead(503).end('Please run npm run build'); }
+  } catch { res.writeHead(503).end(trial ? 'Please run npm run build:'+trial : 'Please run npm run build'); }
 });
 server.on('error', e => { console.error('启动失败：', e.message); process.exitCode = 1; });
 server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {

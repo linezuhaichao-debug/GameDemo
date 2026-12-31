@@ -1,8 +1,12 @@
 import * as T from 'three';
+import {FrontWorld,bridgeEnd} from './frontWorld.js';
 import { Batch, grove } from './voxel.js';
 import { landscape, seeded } from './ground.js';
 import { buildProps, train, headquarters } from './structures.js';
 import { blueWarehouse, harborDocks, portCrane, portFoam, warehousePowerMesh } from './battleDecor.js';
+import { SnowWorld, snowRoad } from './snowWorld.js';
+import { MusterWorld,musterRoad } from './musterWorld.js';
+import { FactoryWorld, factoryRoad } from './factoryWorld.js';
 
 const clamp = n => Math.max(0, Math.min(1, n));
 const smooth = n => n*n*(3-2*n);
@@ -67,11 +71,11 @@ function bridges(box, level, rand) {
 }
 
 function streetFurniture(box, level, rand) {
-  const signs=level.id===0
+  const signs=level.lamps??(level.id===0
     ? [[3.3,35.25],[-3.15,19.8],[3.2,8.9],[-3.1,.83],[3.3,-13],[-3.1,-26],[3.2,-38]]
     : level.id===1
       ? [[-3.18,46.8],[3.2,36],[-3.2,21],[3,-17.4],[-3,-35],[8.72,-47.15]]
-      : [[-3.4,58],[3.26,36],[-10.4,12],[10.12,-1],[-3.6,-24],[3.41,-39],[-3.6,-53]];
+      : [[-3.4,58],[3.26,36],[-10.4,12],[10.12,-1],[-3.6,-24],[3.41,-39],[-3.6,-53]]);
   for(const [x,z] of signs){
     const s=Math.sign(x);
     box(x,0,z,.18,.3,.19,'#313d4a'); box(x,.27,z,.08,2.13,.085,'#586674');
@@ -139,7 +143,7 @@ function ownership(level){
 
 // 水色烘焙在地面，动态波光只有一组实例，避免用平面遮掉水岸和投影。
 function shimmer(level,rand){
-  const n=level.id===0?55:level.id===1?150:265;
+  const n=!level.water.length?0:level.id===0?55:level.id===1?150:265;
   const water=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial(),n);
   const color=new T.Color(), points=new Float32Array(n*4),stamp=new T.Object3D();
   stamp.rotation.x=-Math.PI/2;
@@ -166,7 +170,12 @@ export class VoxelWorld {
       if(y+h>.12)ground.project(x,z,w,d,y+h);
     };
     for(const tree of level.trees)grove(box,tree,rand);
-    streetFurniture(box,level,rand);
+    if(level.terrain==='muster')musterRoad(box,level,rand);
+    else if(level.gate)snowRoad(box,level,rand);
+    else if(level.terrain==='factory')factoryRoad(box,level);
+    else streetFurniture(box,level,rand);
+    if(level.front)this.front=new FrontWorld(root,level);
+    if(level.brokenBridge)bridgeEnd(box);
     if(level.rail)crossing(box,level);
     if(level.bridgeXs)bridges(box,level,rand);
     if(level.cranes){
@@ -181,8 +190,9 @@ export class VoxelWorld {
       else ordinary.push(prop);
     }
     buildProps(box,{props:ordinary});
-    this.flags=level.capture.map(cp=>captureProp(box,cp));root.add(...this.flags);
-    if(level.hasBase){
+    this.flags=level.capture.map(cp=>captureProp(box,cp));
+    if(this.flags.length)root.add(...this.flags);
+    if(level.hasBase&&level.terrain!=='muster'){
       const core=new Batch();headquarters(core.add.bind(core));
       this.hq=core.mesh();this.hq.position.set(level.base.x,0,level.base.z);root.add(this.hq);
       ground.project(level.base.x,level.base.z,4.7,3.55,3.3);
@@ -191,22 +201,31 @@ export class VoxelWorld {
       this.warehouseGlow=warehousePowerMesh(level.landmark.x,level.landmark.z);
       this.warehouseGlow.visible=false;root.add(this.warehouseGlow);
     }
-    this.boundary=ownership(level);root.add(this.boundary);
-    this.ripples=shimmer(level,rand);root.add(this.ripples.water);
+    if(level.terrain==='muster')this.muster=new MusterWorld(root,level);
+    else if(level.gate)this.snow=new SnowWorld(root,level);
+    else if(level.terrain==='factory')this.factory=new FactoryWorld(root,level,this.hq);
+    else{
+      this.boundary=ownership(level);root.add(this.boundary);
+      this.ripples=shimmer(level,rand);root.add(this.ripples.water);
+    }
     root.add(ground.finish());
     for(const chunk of clusters.values()){root.add(chunk.mesh());chunk.dispose();}
   }
 
-  draw(time,game,finishTime=-1){
+  draw(time,game,finishTime=-1,reduced=false){
     const elapsed=game.outcome==='victory'&&finishTime>=0?finishTime:-1;
+    if(this.front)this.front.draw(game,time,reduced);
     if(this.hq){
       this.hq.material.color.setScalar(1+(game.baseFlash||0)*2.8);
       if(game.baseDestroyed){
-        const k=clamp((elapsed-.17)/.98);
+        const k=(this.snow||this.factory)&&reduced?1:clamp((elapsed-.17)/.98);
         this.hq.scale.y=1-.93*k*k;this.hq.rotation.z=Math.sin(k*Math.PI)*.13;
         this.hq.material.color.setScalar(1.4-1.22*k);
       }
     }
+    if(this.muster){this.muster.draw(game,time,elapsed,reduced);return;}
+    if(this.snow){this.snow.draw(game,time,elapsed,reduced);return;}
+    if(this.factory){this.factory.draw(game,time,elapsed,reduced);return;}
     for(let i=0;i<this.flags.length;i++){
       const f=this.flags[i];f.rotation.y=.037*Math.sin(time*4+i);
       if(game.captures[i]?.captured)f.material.color.setRGB(.05,.72,9);
@@ -218,7 +237,7 @@ export class VoxelWorld {
         this.warehouseGlow.material.color.setScalar(.38+1.72*light);
       }
     }
-    this.boundary.visible=elapsed>=0;
+    this.boundary.visible=!game.front&&elapsed>=0;
     if(elapsed>=0)this.boundary.material.opacity=.28+.72*smooth(clamp(elapsed/.85));
     const {water,points,stamp}=this.ripples;
     for(let i=0;i<water.count;i++){

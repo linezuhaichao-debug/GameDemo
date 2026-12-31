@@ -1,5 +1,10 @@
+import {startFront,frontWin,frontTick,frontDamage,frontEnemy,frontSummary,noteMove,supply} from './frontBattle.js';
+import {unlockedHQ} from './frontMaps.js';
+import {MUSTER,COMBAT_TYPES,createMuster,musterOrder,musterTurn} from './muster.js';
 import { GRID_CELL as CELL } from './config.js';
 import { INITIAL, NODES, RULES, UNIT_TYPES } from './rules.js';
+import { SNOW, CARD, GATE, UNIT_RING, deploySnow, dropSnowCard, updateSnow, noteStrength, snowNotice } from './snowline.js';
+import { FACTORY, createFactory, factoryReady, factoryPrerequisite, factoryTick, dropPatrolCard } from './factory.js';
 
 // 统一 30 Hz 时钟。逻辑不读渲染时间、摄像机、Three.js 对象或全局随机数。
 const STEP = 1 / 30, EPS = 1e-8, HQ = 'enemy-base';
@@ -152,7 +157,7 @@ export function findPath(startX, startZ, destX, destZ, level, reservations = nul
 }
 
 export function createUnit(id, type, team, x, z, extra = {}) {
-  const stats = UNIT_TYPES[type], angle = team === 'blue' ? Math.PI : 0;
+  const stats = COMBAT_TYPES[type], angle = team === 'blue' ? Math.PI : 0;
   return {
     id, type, team, x, z, hp: stats.hp, maxHp: stats.hp, damage: stats.damage,
     angle, aim: angle, recoil: 0, hitFlash: 0, moving: false, phase: 0, cooldown: 0,
@@ -170,10 +175,13 @@ export function createGame(level, request = null) {
   const seed = Number.isFinite(snapshot?.seed) ? snapshot.seed : (73514 + level.id);
   const random = legacyRng ?? makeSeededRng(seed);
   const nodeId = snapshot?.nodeId ?? level.nodeId;
-  const node = NODES[nodeId];
-  const types = snapshot?.types ?? INITIAL;
+  const node = level.missionDef ?? NODES[nodeId];
+  const types = snapshot?.types ?? node?.types ?? INITIAL;
   const unitIds = snapshot?.unitIds ?? [];
-  if (!node?.mission || node.level !== level.id) throw new RangeError('关卡与出征节点不匹配');
+  if (!node?.mission || node.level !== level.id || node.id !== nodeId) throw new RangeError('关卡与出征节点不匹配');
+  if(node===MUSTER&&types?.[0]!=='rifle')throw new RangeError('一人成军仅派一名步兵');
+  if (node === SNOW && (!Array.isArray(types) || types.length !== SNOW.cap || types.some(t=>t!=='rifle'))) throw new RangeError('雪线总攻由六名步兵出发');
+  if (node === FACTORY && (!Array.isArray(types) || types.length !== FACTORY.cap || types.some((t,i)=>t!==FACTORY.types[i]))) throw new RangeError('指挥车亲征使用固定车队');
   if (!Array.isArray(types) || types.length < 1 || types.length > node.cap ||
       types.some(type => !Object.hasOwn(UNIT_TYPES, type))) throw new RangeError('出战阵容不符合关卡上限');
   if (node.mission === 'M01' && (types.length !== INITIAL.length || types.some((type, i) => type !== INITIAL[i]))) {
@@ -197,8 +205,8 @@ export function createGame(level, request = null) {
     u.patrol = { angle: u.phase, wait: .8 + random() * 4 };
     units.push(u);
   }
-  const hp = node.mission === 'M03' ? (level.baseHp ?? 900) : 0;
-  return {
+  const hp = level.front || node === SNOW || node === FACTORY || node === MUSTER ? level.baseHp : node.mission === 'M03' ? (level.baseHp ?? 900) : 0;
+  const game = {
     level, units, started: false, paused: false, gameOver: false, outcome: null,
     battleId: snapshot?.battleId ?? null, nodeId,
     seed, mode: snapshot?.mode ?? 'manual', enemyMultiplier: multiplier,
@@ -210,8 +218,13 @@ export function createGame(level, request = null) {
     baseHp: hp, baseMaxHp: hp, baseFlash: 0, baseDestroyed: false,
     supply: 0, reinforcements: 0, reinforceAt: 0, kills: 0, resultReason: null,
     nextUnitId: units.length, events: [], effects: [], _rng: random,
-    _nav: navigation(level), _blue: [], _red: []
+    _nav: navigation(level), _blue: [], _red: [], limit:node.limit
   };
+  if(level.front)startFront(game);
+  if(node===MUSTER)createMuster(game);
+  if(node === SNOW)deploySnow(game);
+  if(node === FACTORY)createFactory(game);
+  return game;
 }
 export function startGame(game) { game.started = true; return game; }
 export function aliveUnits(game, team) { return game.units.filter(u => u.team === team && isAlive(u)); }
@@ -220,6 +233,9 @@ export function baseTarget(game) {
     state: game.baseHp > 0 ? 'idle' : 'dead' };
 }
 function activeBase(game) {
+  if(game.front)return game.baseHp&&unlockedHQ(game)?baseTarget(game):null;
+  if(game.factory)return game.baseHp>0&&factoryReady(game.factory)?baseTarget(game):null;
+  if(game.snow)return game.snow.gate.hp>0 ? game.snow.gate : game.baseHp>0 ? baseTarget(game) : null;
   if (!game.baseHp || game.level.id !== 2) return null;
   let captured = 0;
   for (const c of game.captures) if (c.kind === 'relay' && c.captured) captured++;
@@ -227,9 +243,21 @@ function activeBase(game) {
 }
 function byId(game, id) {
   if (id === HQ) return activeBase(game);
+  if(game.factory){
+    const barrier=game.factory.barriers.find(b=>b.id===id&&b.hp>0);
+    if(barrier)return barrier;
+  }
+  if (id === GATE && game.snow?.gate.hp>0) return game.snow.gate;
   return game.units.find(u => u.id === id && isAlive(u));
 }
 export function getCommandTarget(game, x, z, maxDistance = 1.45) {
+  if(game.factory){
+    const barrier=game.factory.barriers.find(b=>b.hp>0&&Math.abs(x-b.x)<=3.2&&Math.abs(z-b.z)<=.75);
+    if(barrier)return barrier;
+    if(Math.abs(x-game.level.base.x)<2.5&&Math.abs(z-game.level.base.z)<2)return baseTarget(game);
+  }
+  if(game.snow?.gate.hp>0 && Math.abs(x)<3.6 && Math.abs(z-game.snow.gate.z)<.9)return game.snow.gate;
+  if(game.snow && Math.abs(x)<2.6 && Math.abs(z-game.level.base.z)<2)return baseTarget(game);
   let closest = null, radius = sq(maxDistance);
   for (const u of game.units) if (u.team === 'red' && isAlive(u)) {
     const dist = sq(x - u.x) + sq(z - u.z);
@@ -249,7 +277,7 @@ function commandPrerequisite(game, x, z, explicitTarget) {
   const requested = explicitTarget && explicitTarget !== false ? explicitTarget.id ?? explicitTarget : null;
   const nearCore = game.level.id === 2 && Math.abs(x - game.level.base.x) <= 2.7 &&
     Math.abs(z - game.level.base.z) <= 2.2;
-  if ((requested === HQ || nearCore) && !activeBase(game)) return '需先占领两座据点';
+  if ((requested === HQ || nearCore) && !activeBase(game)) return game.front?'先占齐据点，解除总部护盾':'需先占领两座据点';
   const point = objectiveAt(game, x, z);
   if (game.level.id === 0 && point?.kind === 'beacon' &&
       !game.captures.some(c => c.kind === 'supply' && c.captured)) return '需先占领补给点';
@@ -273,6 +301,21 @@ function setPath(unit, path, dest) {
   unit.retry = .45; unit.stalled = 0;
 }
 function orderSlots(game, units, p, focus, center) {
+  if(game.snow){
+    // 一条公路上的密集军团。按现有横向位置分列，避免上百人逐个搜索预留格。
+    const slots=[];
+    const sorted=units.slice().sort((a,b)=>a.x-b.x);
+    const width=Math.min(5.8,1+units.length*.26);
+    for(const [i,u] of sorted.entries()){
+      const extent=p.z>-5.7?5:3.7;
+      const x=clamp(p.x+width*((i+.5)/sorted.length-.5),-extent,extent);
+      const goal={x,z:p.z+(i%4)*.38};
+      const path=game._nav.route(u,goal,null,.58)??game._nav.route(u,p,null,.85);
+      if(!path&&!(focus&&canShoot(game.level,u,focus)))return null;
+      slots.push({u,path,goal:path?.at(-1)??point(u)});
+    }
+    return slots;
+  }
   // 将重坦置于前排，轻坦在两翼，步兵填补后排。小范围重发命令不打乱队形。
   const direction = Math.atan2(p.x - center.x, p.z - center.z);
   const fx = Math.sin(direction), fz = Math.cos(direction);
@@ -301,25 +344,56 @@ export function issueOrder(game, x, z, explicitTarget = null) {
   if (!Number.isFinite(x + z)) return fail('blocked');
   const blue = aliveUnits(game, 'blue');
   if (!blue.length) return fail('没有可指挥的部队');
+  if(game.muster){
+    if(explicitTarget===null)explicitTarget=Math.abs(z-game.level.base.z)<1.2?'enemy-base':getCommandTarget(game,x,z);
+    return musterOrder(game,x,z,explicitTarget);
+  }
+  if(game.factory){
+    const f=game.factory;
+    if(explicitTarget===null)explicitTarget=f.sites.find(s=>Math.abs(x-s.x)<1.8&&Math.abs(z-s.z)<1.7)??getCommandTarget(game,x,z)??false;
+    const id=explicitTarget?.id??explicitTarget;
+    const site=f.sites.find(s=>s.id===id),barrier=f.barriers.find(b=>b.id===id);
+    const reason=factoryPrerequisite(game,id,barrier?.z??z);
+    if(reason)return fail(reason);
+    if(site){
+      x=site.approach.x;z=site.approach.z;explicitTarget=false;
+    }
+  }
+  const gate=game.front&&game.level.gates.find(q=>q.id===(explicitTarget?.id??explicitTarget));
+  if(gate){
+    if(game.front.gate)return fail('已穿过本组增益门');
+    if(gate.type==='army'&&game.originalCount+game.temporaryUnitCount+2>RULES.combatCap)return fail('编制已满');
+    x=gate.x;z=gate.z-2.65;explicitTarget=false;
+  }
   const prerequisite = commandPrerequisite(game, x, z, explicitTarget);
   if (prerequisite) return fail(prerequisite);
-  const target = explicitTarget === null ? getCommandTarget(game, x, z)
+  let target = explicitTarget === null ? getCommandTarget(game, x, z)
     : explicitTarget === false ? null : byId(game, explicitTarget.id ?? explicitTarget);
+  const attackCamp=game.snow && ((explicitTarget?.id??explicitTarget)===HQ||target?.id===HQ);
+  if(attackCamp)target=activeBase(game);
   if (explicitTarget && (!isAlive(target) || target.team !== 'red')) return fail('目标已失效');
   const c = centerOf(blue);
   const raw = target ? point(target) : { x, z };
+  if(game.snow && (target?.id===GATE || target?.id===HQ))raw.z+=target.id===GATE?2.3:3.35;
+  if(game.front&&target?.id===HQ)raw.z+=3.28;
+  if(game.factory && (target?.type==='barrier'||target?.id===HQ))raw.z+=target.id===HQ?3.25:2.15;
   const { width, depth } = game.level;
   if (Math.abs(x) > width / 2 + 1 || Math.abs(z) > depth / 2 + 1) return fail('blocked');
   const anchor = isBlocked(c.x, c.z, game.level, null, .17)
     ? blue.reduce((a, b) => d2(a, c) < d2(b, c) ? a : b) : c;
-  const approach = game._nav.route(anchor, raw, null, target?.id === HQ ? 3.5 : target ? 1.1 : 1.25);
+  const approach = game._nav.route(anchor, raw, null, game.snow ? .5 : target?.id === HQ ? 3.5 : target ? 1.1 : 1.25);
   if (!approach) return fail('blocked');
   const dest = approach.at(-1) ?? (isBlocked(raw.x, raw.z, game.level, null, .3) ? point(anchor) : raw);
   const assignments = orderSlots(game, blue, dest, target, c);
   if (!assignments) return fail('blocked');
+  const loot=game.snow??game.factory;
+  if(loot)loot.runner=loot.pickup=null;
+  if(game.factory)game.factory.stormTarget=!!target?.wave&&(game.command.target===HQ||game.factory.stormTarget);
+  if(game.front)game.front.selected=gate?.id??null;
   const mode = target ? 'attack' : 'move';
   // 只记住最后一个有效行军落点。追击后站位会变化，不能复用之前的路段。
   if (!target) game.previousMove = null;
+  else if (game.factory&&target.type==='barrier')game.previousMove=null;
   else if (game.command.mode === 'move') game.previousMove = game.command.point;
   for (const { u, path, goal } of assignments) {
     u.order = mode; u.target = u.orderTargetId = target?.id ?? null;
@@ -330,7 +404,7 @@ export function issueOrder(game, x, z, explicitTarget = null) {
   }
   const route = [c, ...approach];
   if (route.length === 1 || d2(route.at(-1), dest) > .02) route.push(point(dest));
-  game.command = { mode, point: target ? point(target) : point(dest), target: target?.id ?? null, tick: game.elapsed, route };
+  game.command = { mode, point: target ? point(target) : point(dest), target: attackCamp?HQ:target?.id ?? null, tick: game.elapsed, route };
   return { ok: true, mode, target, assigned: assignments.length };
 }
 
@@ -350,13 +424,20 @@ function nearest(level, unit, foes, radius, leash = Infinity) {
 }
 // 以基地外缘而非碰撞盒内的中心为距离基准，移动与射击共用同一个射程判定。
 function canShoot(level, u, t) {
+  if(t.id===GATE||t.type==='barrier')return d2(u,t)<=sq(UNIT_TYPES[u.type].range+.5)&&clear(u,t,level,0,level.buildings);
   return d2(u, t) <= sq(UNIT_TYPES[u.type].range + (t.id === HQ ? 1.55 : 0)) && clearShot(u, t, level);
 }
 function defeat(game, u) {
   if (u.state === 'dead') return;
   u.state = 'dead'; u.hp = 0; u.moving = false; u.order = 'none';
   u.target = u.orderTargetId = u.goal = null; u.path.length = 0;
-  if (u.team === 'red') game.kills++;
+  if (u.team === 'red') {
+    game.kills++;
+    if(u.wave)game.factory.waveKills++;
+    if(game.factory&&u.squad!=null)dropPatrolCard(game,u);
+    if(game.snow)dropSnowCard(game,u,isBlocked);
+  }else if(game.snow)game.snow.lost++;
+  else if(game.factory)game.factory.remaining--;
   game.events.push({ kind: 'death', unit: u, reward: 0 });
   for (const v of game.units) if (isAlive(v) && v.target === u.id) v.target = null;
   if (game.command.target === u.id) endFocus(game);
@@ -364,6 +445,14 @@ function defeat(game, u) {
 function endFocus(game) {
   const move = game.previousMove;
   game.previousMove = null;
+  if(game.muster){
+    const r=game.muster.resume;
+    if(r){musterOrder(game,r.x,r.z,r.target);return;}
+  }
+  if(game.factory?.stormTarget){
+    game.factory.stormTarget=false;
+    if(issueOrder(game,game.level.base.x,game.level.base.z,HQ).ok)return;
+  }
   if (move && issueOrder(game, move.x, move.z, false).ok) return;
   game.command.target = game.command.point = null;
   game.command.mode = 'idle'; game.command.route.length = 0;
@@ -373,21 +462,67 @@ function endFocus(game) {
     u.path.length = 0; u.retry = 0;
   }
 }
+function burst(game,u,target){
+  const {radius,splash}=FACTORY.cannon;
+  // 爆心贴着朝向来弹的墙面，先按当前遮挡算溅射，再移除被击破的路障。
+  const impact={x:target.x,z:target.z};
+  if(target.type==='barrier')impact.z+=.51;
+  if(target.id===HQ){
+    const dx=u.x-target.x,dz=u.z-target.z,k=Math.max(Math.abs(dx)/2.35,Math.abs(dz)/1.78);
+    impact.x+=dx/k;impact.z+=dz/k;
+  }
+  let hits=0;
+  for(const foe of game._red){
+    if(foe===target||!isAlive(foe)||d2(impact,foe)>sq(radius)||!clearShot(impact,foe,game.level))continue;
+    foe.hp=Math.max(0,foe.hp-splash);foe.hitFlash=1;hits++;
+    if(!foe.hp)defeat(game,foe);
+  }
+  game.factory.shots++;game.factory.splashHits+=hits;
+  return {...impact,radius,hits};
+}
 function shoot(game, u, t) {
-  const stats = UNIT_TYPES[u.type];
+  const stats = COMBAT_TYPES[u.type];
   u.state = 'engage'; u.target = t.id;
   const aim = Math.atan2(t.x - u.x, t.z - u.z);
   u.aim = turn(u.aim, aim, STEP * (u.type === 'rifle' ? 14 : 9));
   if (u.type === 'rifle') u.angle = u.aim;
   if (u.cooldown > EPS || Math.cos(u.aim - aim) < .975) return;
-  u.cooldown = stats.interval; u.recoil = 1;
-  t.hp = Math.max(0, t.hp - u.damage);
-  game.events.push({ kind: 'shot', unit: u, target: t });
-  if (t.id === HQ) {
+  u.cooldown = u.commander?FACTORY.cannon.interval:stats.interval; u.recoil = 1;
+  t.hp = Math.max(0, t.hp - frontDamage(game,u));
+  const blast=u.commander?burst(game,u,t):null;
+  game.events.push({ kind: 'shot', unit: u, target: t, blast });
+  if(t.type==='barrier'){
+    t.hitFlash=1;
+    if(!t.hp){
+      t.state='dead';t.brokenAt=game.elapsed;game.factory.cleared++;
+      const level=game.level;
+      game.level={...level,blocks:level.blocks.filter(b=>b!==t.block),opaque:level.opaque.filter(b=>b!==t.block)};
+      game._nav=navigation(game.level);
+      game.events.push({kind:'breach',x:t.x,z:t.z,barrier:t});
+      endFocus(game);
+    }
+  }else if(t.id===GATE){
+    t.hitFlash=1;
+    if(!t.hp){
+      const l=game.level;
+      t.state='dead';t.brokenAt=game.elapsed;
+      game.level={...l,blocks:l.blocks.filter(b=>b!==l.barrier),opaque:l.buildings};
+      game._nav=navigation(game.level);
+      game.events.push({kind:'breach',x:t.x,z:t.z});
+      snowNotice(game,'关口已破，直取大营！',4,2.1);
+      if(game.command.target===HQ)issueOrder(game,l.base.x,l.base.z,HQ);
+      else if(game.command.target===GATE)endFocus(game);
+    }
+  } else if (t.id === HQ) {
+    if(game.muster){
+      const m=game.muster;
+      if(!m.siege)m.siege=game._blue.length;
+      m.wallHits[Math.round(t.x/1.52)+3]=game.elapsed;
+    }
     game.baseFlash = 1; game.baseHp = t.hp;
     if (t.hp <= 0) {
       game.baseDestroyed = true;
-      game.events.push({ kind: 'collapse', x: t.x, z: t.z });
+      game.events.push({ kind: 'collapse', x: game.muster?0:t.x, z: t.z });
       game.command.target = null;
     }
   } else {
@@ -401,7 +536,7 @@ function walk(game, u, goal, speed, state) {
   // 追击结束即恢复原目的地。路径只有在目的地显著移动或边缘挤压时重建。
   if (!u.pathGoal || d2(u.pathGoal, goal) > .5 || u.stalled > .42 || u.pathIndex >= u.path.length) {
     if (u.pathGoal && u.retry > 0 && d2(u.pathGoal, goal) <= .5 && u.stalled <= .42) return true;
-    setPath(u, game._nav.route(u, goal, null, state === 'patrol' ? .18 : .9), goal);
+    setPath(u, game._nav.route(u, goal, null, state === 'patrol'||state === 'collect' ? .18 : .9), goal);
   }
   while (u.pathIndex < u.path.length && d2(u, u.path[u.pathIndex]) < .012) u.pathIndex++;
   const p = u.path[u.pathIndex];
@@ -417,34 +552,100 @@ function walk(game, u, goal, speed, state) {
 }
 function blueTurn(game, u, focus, hq, center) {
   const stats = UNIT_TYPES[u.type];
+  const loot=game.snow??game.factory;
+  if(loot?.runner===u){
+    walk(game,u,loot.pickup,stats.speed,'collect');
+    return;
+  }
+  // 新手关点地面时能穿过战线拾牌，不让射程边缘的自动索敌把整队钉在原地。
+  if(game.snow&&u.order==='move'&&u.goal){
+    if(walk(game,u,u.goal,stats.speed,'move')){
+      const near=nearest(game.level,u,game._red,stats.range);
+      if(near)shoot(game,u,near);
+      return;
+    }
+    u.goal=null;
+  }
   if (!isAlive(focus)) focus = null;
+  // 点堡垒后由营门新兵拦截反扑，主力继续攻城；点红车则全队优先集火。
+  if(game.factory&&focus?.id===HQ&&u.temporary&&!u.cardId){
+    const enemy=nearest(game.level,u,game._red,stats.range);
+    if(enemy)return shoot(game,u,enemy);
+  }
   // 指定目标进入射程时强制集火；行军中允许清除拦路者，目标仍然保留。
-  if (focus && canShoot(game.level, u, focus)) return shoot(game, u, focus);
+  if (focus && canShoot(game.level, u, focus)) {
+    // 令旗车在齐射时继续领队压近，不因自身射程较远而始终落到步兵身后。
+    if(u.commander&&u.goal&&(focus.type==='barrier'||focus.id===HQ)&&d2(u,focus)>sq(focus.id===HQ?4.85:3.45)){
+      walk(game,u,u.goal,FACTORY.commanderSpeed*.7,'move');
+    }
+    return shoot(game, u, focus);
+  }
   const foe = u.transit > 0 ? null : nearest(game.level, u, game._red, stats.range + .9);
   if (foe) {
+    if(game.snow&&u.goal&&(focus?.id===GATE||focus?.id===HQ)&&d2(u,foe)>sq(1.44)&&canShoot(game.level,u,foe)){
+      // 总攻时边打边压进，前排自然接触沿途黄圈。
+      walk(game,u,u.goal,stats.speed*.48,'move');
+      if(canShoot(game.level,u,foe))shoot(game,u,foe);
+      return;
+    }
     if (canShoot(game.level, u, foe)) shoot(game, u, foe);
     else { u.target = foe.id; walk(game, u, foe, stats.speed, 'seek'); }
     return;
   }
-  if (!focus && isAlive(hq) && u.order === 'move' && u.transit <= 0 && canShoot(game.level, u, hq)) {
+  if (!focus && !game.factory && isAlive(hq) && (u.order === 'move'||game.snow) && u.transit <= 0 && canShoot(game.level, u, hq)) {
     return shoot(game, u, hq);
   }
   u.target = focus?.id ?? null;
-  if (focus && focus.id !== HQ) {
+  if (focus && focus.id !== HQ && focus.id!==GATE && focus.type!=='barrier') {
     walk(game, u, focus, stats.speed, 'seek'); return;
   }
   if (u.goal) {
     const groupLag = Math.sqrt(d2(center, u));
     const ahead = d2(u, u.goal) < d2(center, u.goal);
-    const speed = ahead && groupLag > 2.5 ? Math.min(stats.speed, 1.67) : stats.speed;
+    const speed = u.commander ? FACTORY.commanderSpeed : ahead && groupLag > 2.5 ? Math.min(stats.speed, 1.67) : stats.speed;
     if (walk(game, u, u.goal, speed, 'move')) return;
     u.goal = null;
+  }
+  if(game.factory&&focus){
+    walk(game,u,{x:focus.x,z:focus.z+(focus.id===HQ?3:2)},stats.speed,'seek');return;
+  }
+  if(game.snow&&focus){
+    walk(game,u,{x:clamp(u.x,-1.9,1.9),z:focus.z+(focus.id===GATE?1.8:2.9)},stats.speed,'seek');return;
   }
   if (focus?.id === HQ) { walk(game, u, hq, stats.speed, 'seek'); return; }
   u.state = 'idle'; u.order = 'none';
 }
 function redTurn(game, u) {
+  if(u.radio)return;
+  if(u.frontWave||u.backup)return frontEnemy(game,u,nearest,shoot,walk);
   const stats = UNIT_TYPES[u.type];
+  if(u.squad!=null&&game.factory.cleared<=u.squad)return;
+  if(u.wave||u.squad!=null){
+    const enemy=nearest(game.level,u,game._blue,Infinity)??game._blue.find(isAlive);
+    if(!enemy)return;
+    if(canShoot(game.level,u,enemy))shoot(game,u,enemy);
+    else walk(game,u,enemy,stats.speed,'seek');
+    return;
+  }
+  if(game.factory&&u.siteId){
+    const site=game.factory.sites.find(s=>s.id===u.siteId);
+    if(site&&site.state==='occupied'){
+      const enemy=nearest(game.level,u,game._blue,stats.range+1.6);
+      if(enemy&&canShoot(game.level,u,enemy))shoot(game,u,enemy);
+      else if(enemy){u.target=enemy.id;walk(game,u,enemy,stats.speed,'seek');}
+      else{u.target=null;u.state='guard';u.order='none';u.goal=null;}
+      return;
+    }
+    u.siteId=null;
+  }
+  if(game.snow){
+    if(game.elapsed<u.advanceAt)return;
+    const enemy=nearest(game.level,u,game._blue,Infinity);
+    if(!enemy)return;
+    if(canShoot(game.level,u,enemy)&&(!u.vanguard||d2(u,enemy)<sq(2.85)))shoot(game,u,enemy);
+    else {u.target=enemy.id;walk(game,u,enemy,u.speed,'seek');}
+    return;
+  }
   const enemy = nearest(game.level, u, game._blue, game.level.aggroRadius ?? 6.83, game.level.guardLeash ?? 9.4);
   if (enemy) {
     if (canShoot(game.level, u, enemy)) shoot(game, u, enemy);
@@ -468,7 +669,10 @@ function separate(game) {
     const a = units[i]; if (!isAlive(a)) continue;
     for (let j = i + 1; j < units.length; j++) {
       const b = units[j]; if (!isAlive(b)) continue;
-      const min = RADIUS[a.type] + RADIUS[b.type];
+      let min = RADIUS[a.type] + RADIUS[b.type];
+      if(game.snow&&a.team==='blue'&&b.team==='blue'&&game._blue.length>21){
+        min*=a.type==='rifle'&&b.type==='rifle'?Math.max(.59,1.12-game._blue.length*.007):.88;
+      }
       let dx = a.x - b.x, dz = a.z - b.z;
       if (Math.abs(dx) >= min || Math.abs(dz) >= min) continue;
       let d = Math.hypot(dx, dz);
@@ -491,12 +695,15 @@ function capture(game) {
     if (c.contested) continue;
     c.progress += STEP / (c.captureTime ?? RULES.captureSec);
     if (c.progress >= 1 - EPS) {
+      if(game.front&&c.value)c.value=supply(game);
       c.progress = 1; c.captured = true; game.supply += c.value;
       game.events.push({ kind: 'capture', point: c });
     }
   }
 }
 function finish(game, outcome, reason) {
+  const loot=game.snow??game.factory;
+  if(loot){loot.cards.length=0;loot.runner=loot.pickup=null;}
   game.gameOver = true;
   game.outcome = outcome;
   game.resultReason = reason;
@@ -504,6 +711,7 @@ function finish(game, outcome, reason) {
 }
 function tick(game) {
   game.elapsed = game.time = ++game.ticks * STEP;
+  if(game.snow)updateSnow(game,createUnit,STEP);
   game.baseFlash = Math.max(0, game.baseFlash - STEP * 5);
   const blue = game._blue, red = game._red;
   blue.length = red.length = 0;
@@ -516,13 +724,32 @@ function tick(game) {
   if (!blue.length) {
     finish(game, 'defeat', '全队失去战斗能力'); return;
   }
-  const c = centerOf(blue), hq = activeBase(game);
-  const focus = game.command.target === HQ ? hq : game.command.target && byId(game, game.command.target);
-  if (game.command.target && !focus) endFocus(game);
-  if (focus) { game.command.point.x = focus.x; game.command.point.z = focus.z; }
-  for (const u of blue) blueTurn(game, u, focus, hq, c);
-  separate(game); capture(game);
+  if(game.muster){
+    musterTurn(game,STEP,createUnit,shoot,nearest);
+  }else{
+    const c = centerOf(blue), hq = activeBase(game);
+    const focus = game.command.target === HQ ? hq : game.command.target && byId(game, game.command.target);
+    if (game.command.target && !focus) endFocus(game);
+    if (focus) { game.command.point.x = focus.x; game.command.point.z = focus.z; }
+    const loot=game.snow??game.factory;
+    if(loot?.pickup&&!isAlive(loot.runner))orderCard(game,loot.pickup.id);
+    if(game.front)noteMove(game);
+    for (const u of blue) blueTurn(game, u, focus, hq, c);
+    separate(game); capture(game);
+    if(loot?.cards.length)collectTouchingCards(game);
+  }
   for (const u of red) if (isAlive(u)) redTurn(game, u);
+  if(game.muster){
+    let remaining=0;
+    for(const u of blue)if(isAlive(u))remaining++;
+    game.muster.remaining=remaining;
+  }
+  if(game.snow)noteStrength(game);
+  if(game.factory)factoryTick(game,createUnit);
+  if(game.front){
+    frontTick(game,createUnit,gateReinforce);
+    if(game.front.looseTicks>=150){finish(game,'defeat','敌军独占旗圈 5 秒');return;}
+  }
   // 同一模拟步中目标完成优先于全灭和超时。
   if (victoryReady(game)) {
     finish(game, 'victory', '完成关卡目标'); return;
@@ -530,12 +757,12 @@ function tick(game) {
   if (!blue.some(isAlive)) {
     finish(game, 'defeat', '全队失去战斗能力'); return;
   }
-  if (game.elapsed >= NODES[game.nodeId].limit) {
-    game.elapsed = game.time = NODES[game.nodeId].limit;
+  if (game.elapsed >= game.limit) {
+    game.elapsed = game.time = game.limit;
     finish(game, 'defeat', '战斗超时'); return;
   }
   const cmd = game.command;
-  if (cmd.mode === 'move' && blue.every(u => !u.goal || !isAlive(u))) {
+  if (!game.muster && cmd.mode === 'move' && blue.every(u => !u.goal || !isAlive(u))) {
     cmd.mode = 'idle'; cmd.point = null; cmd.route.length = 0;
     game.previousMove = null;
   }
@@ -546,6 +773,9 @@ export function updateGame(game, dt) {
   while (game.fraction >= STEP - EPS && !game.gameOver) { game.fraction -= STEP; tick(game); }
 }
 function victoryReady(game) {
+  if(game.front)return frontWin(game);
+  if(game.muster)return game.baseDestroyed&&game.baseHp===0;
+  if(game.factory)return factoryReady(game.factory)&&game.baseDestroyed&&game.baseHp===0;
   if (game.level.id === 0) return game.captures.some(c => c.kind === 'beacon' && c.captured);
   if (game.level.id === 1) return game.captures.some(c => c.kind === 'main' && c.captured);
   // 只有占领双方据点后 activeBase 才会提供可摧毁的核心。
@@ -561,20 +791,106 @@ export function battleResult(game) {
   return {
     battleId: game.battleId, win: game.outcome === 'victory',
     reason: game.resultReason ?? (game.outcome === 'victory' ? '完成关卡目标' : '全队失去战斗能力'),
-    duration: Math.min(NODES[game.nodeId].limit, game.elapsed),
+    duration: Math.min(game.limit, game.elapsed),
+    ...(game.muster?{muster:{peak:game.muster.peak,remaining:game.muster.remaining,siege:game.muster.siege,
+      history:game.muster.history.map(a=>({...a,types:[...a.types]}))}}:{}),
+    ...(game.factory?{factory:{cleared:game.factory.cleared,boxes:game.factory.boxes,trained:game.factory.trained,
+      delivered:game.factory.delivered,wave:game.factory.wave,waveKills:game.factory.waveKills,
+      cardUnits:game.factory.cardUnits,cards:game.factory.drops.filter(c=>c.taken).length,
+      shots:game.factory.shots,splashHits:game.factory.splashHits,
+      remaining:game.factory.remaining,peak:game.factory.peak,workshop:game.factory.sites[0].state==='running',
+      training:game.factory.sites[1].state==='running'}}:{}),
+    ...(game.snow?{snow:{peak:game.snow.peak,earned:{...game.snow.earned},lost:game.snow.lost,sent:game.snow.sent,
+      gateDestroyed:!game.snow.gate.hp,remaining:SNOW.cap+game.temporaryUnitCount-game.snow.lost}}:{}),
     originalSurvivors: game.units.filter(u => u.team === 'blue' && !u.temporary && isAlive(u)).length,
     temporaryUnitCount: game.temporaryUnitCount, kills: game.kills,
     objectives: {
+      ...(game.front?{front:frontSummary(game)}:{}),
       captures: game.captures.map(({ id, kind, captured, progress }) => ({ id, kind, captured, progress })),
       baseDestroyed: game.baseDestroyed
     }
   };
 }
+// 点卡只发出接近指令。指定一名就近队员，其他人保持原来的集火或行军目标。
+export function orderCard(game,id){
+  const s=game.snow??game.factory;
+  const card=s?.cards.find(p=>p.id===id);
+  if(!card||!available(game))return false;
+  const rank=u=>d2(u,card)/sq(UNIT_TYPES[u.type].speed);
+  for(const u of aliveUnits(game,'blue').sort((a,b)=>rank(a)-rank(b))){
+    const path=game._nav.route(u,card,null,.18);
+    if(!path)continue;
+    s.runner=u;s.pickup=card;
+    setPath(u,path,card);
+    return true;
+  }
+  return false;
+}
+
+// 只有模拟中的存活蓝军与地面黄圈相接才发兵，点击、镜头和飘浮高度不参与判定。
+function collectTouchingCards(game){
+  const s=game.snow??game.factory, prior=game._blue.length;
+  for(let i=s.cards.length-1;i>=0;i--){
+    const card=s.cards[i];
+    // 清场牌先从爆烟中落下。落地前经过黄圈也记下接触，避免快速行军漏领。
+    const falling=game.factory&&game.elapsed-card.born<.55;
+    for(let j=0;j<prior;j++){
+      const u=game._blue[j];
+      if(!isAlive(u))continue;
+      if(u.id!==card.contact&&(d2(u,card)>sq(CARD.radius+UNIT_RING[u.type])||!clear(u,card,game.level,0)))continue;
+      if(falling){card.contact=u.id;break;}
+      s.cards.splice(i,1);
+      if(s.pickup===card)s.runner=s.pickup=null;
+      card.taken=true;card.collector=u.id;card.collectedAt=game.elapsed;
+      grantCard(game,card);
+      break;
+    }
+  }
+}
+function grantCard(game,card){
+  const s=game.snow??game.factory,friends=game._blue;
+  const {type}=card,count=CARD[type];
+  const tank=type==='scout',center=centerOf(friends);
+  const added=[],cmd=game.command;
+  const front=game.factory?(s.barriers[s.cleared]?.z??game.level.base.z)+1.8:s.gate.hp>0?s.gate.z+1.95:game.level.base.z+2.7;
+  const lead=Math.min(...friends.map(u=>u.z));
+  for(let j=0;j<count;j++){
+    const col=tank?(j%2?1:-1)*1.13:(j%4-1.5)*1.04;
+    const start={x:clamp(center.x+col,-3.2,3.2),z:clamp(tank?lead-1.42:center.z+.54+Math.floor(j/4)*.65,front,game.factory?29:6.4)};
+    const pos=freeSpot(game.level,start,game.units,type,2.2,game.factory?friends[0]:null)??(game.factory||isBlocked(start.x,start.z,game.level,null,.2)?friends[j%friends.length]:start);
+    const u=createUnit((game.factory?'patrol-r':'snow-r')+game.nextUnitId++,type,'blue',pos.x,pos.z,{
+      temporary:true,arrived:game.elapsed,phase:game._rng()*Math.PI*2,cooldown:.11+(j%4)*.075
+    });
+    if(game.factory)u.cardId=card.id;
+    if(cmd.point){
+      const aim=cmd.target===HQ?activeBase(game):cmd.point;
+      const dz=aim.id===HQ?3.2:aim.id===GATE||cmd.target?.startsWith('barrier-')?2.2:0;
+      u.goal={x:clamp(aim.x+col,-3.15,3.15),z:aim.z+dz};
+      u.order=cmd.mode;u.target=u.orderTargetId=cmd.target;u.state='move';
+    }
+    game.units.push(u);game._blue.push(u);added.push(u);
+  }
+  game.temporaryUnitCount+=count;
+  game.events.push({kind:'reinforcement',units:added,card});
+  if(game.factory){
+    s.cardUnits+=count;s.remaining+=count;s.peak=Math.max(s.peak,s.remaining);
+    return added;
+  }
+  s.earned[type]+=count;
+  snowNotice(game,(tank?'坦克':'步兵')+' +'+count+' · 已加入战斗',2,1.18);
+  noteStrength(game);
+  return added;
+}
 export function reinforcementInfo() { return { types: [...REINFORCEMENTS], cost: RULES.supply }; }
-export function callReinforcements(game) {
+export function callReinforcements(game){return deployPair(game,false);}
+function gateReinforce(game){return deployPair(game,true);}
+function deployPair(game,free) {
+  if(game.muster)return {ok:false,reason:'穿过增援门获得援军'};
+  if(game.factory)return {ok:false,reason:'建造训练中心后自动出兵'};
+  if(game.snow)return {ok:false,reason:'请拾取战场上的援军牌'};
   if (!available(game)) return { ok: false, reason: '当前无法呼叫增援' };
-  if (game.elapsed < game.reinforceAt) return { ok: false, reason: '增援正在集结' };
-  const { cost, types } = reinforcementInfo(game);
+  if (!free&&game.elapsed < game.reinforceAt) return { ok: false, reason: '增援正在集结' };
+  const { types } = reinforcementInfo(game),cost=free?0:RULES.supply;
   if (game.supply < cost) return { ok: false, reason: '战场补给不足', cost, current: game.supply };
   const friends = aliveUnits(game, 'blue');
   if (!friends.length) return { ok: false, reason: '没有可接应的部队' };
@@ -599,7 +915,7 @@ export function callReinforcements(game) {
       u.order = cmd.mode; u.target = u.orderTargetId = cmd.target; u.state = 'move';
     }
   }
-  game.supply -= cost; game.reinforcements++; game.temporaryUnitCount += added.length; game.nextUnitId += added.length;
+  game.supply -= cost; if(!free)game.reinforcements++; game.temporaryUnitCount += added.length; game.nextUnitId += added.length;
   game.reinforceAt = game.elapsed + .4;
   game.units.push(...added); game.events.push({ kind: 'reinforcement', units: added });
   return { ok: true, cost, added: added.length, total: friends.length + added.length, units: added };

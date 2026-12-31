@@ -6,6 +6,7 @@ import {
 // 车头为局部 +Z。炮口从单位中心沿 aim 伸出，不需要再加车头偏移。
 // [静止炮口高，静止水平距离，满后坐行程]；移动时有少量悬挂起伏。
 export const MUZZLE = Object.freeze({
+  rocket: Object.freeze([1.1,1.05,.14]), heli:Object.freeze([2.36,1.04,.06]),
   rifle:    Object.freeze([.63, .64, .045]),
   scout:    Object.freeze([.76, 1.22, .105]),
   guardian: Object.freeze([.96, 1.51, .16])
@@ -76,6 +77,45 @@ function kit() {
   return { box, tile, cut, finish };
 }
 
+function launcher(){
+  const {box,finish}=kit();
+  box(0,.51,0,1.04,.28,1.15,'dark');
+  for(let i=-1;i<=1;i++)for(let j=0;j<2;j++){
+    const x=i*.36,y=.74+j*.33;
+    box(x,y,0,.34,.31,1.52,'tread',GUN);
+    box(x,y+.31,-.13,.18,.026,1.01,'rim',GUN);
+    box(x,y+.33,.52,.24,.042,.37,'tail',GUN);
+    box(x,y+.04,.78,.26,.23,.25,'snow',GUN);
+    box(x,y+.07,.96,.16,.16,.17,'tail',GUN);
+    box(x,y+.34,-.54,.32,.028,.21,'lamp',GUN);
+  }
+  return finish();
+}
+function helicopter(rotor){
+  const {box,cut,finish}=kit();
+  if(rotor){
+    for(let i=0;i<2;i++){
+      box(0,1.07,0,i?.14:3.7,.058,i?3.7:.14,'ink');
+      for(const s of [-1,1])box(i?0:s*1.72,1.13,i?s*1.72:0,.15,.026,.15,'lamp');
+    }
+    box(0,1.11,0,.3,.13,.3,'sun');
+  }else{
+    cut(0,.18,0,1.08,.59,1.73,.2,'coat');
+    cut(0,.4,.55,.94,.43,.89,.14,'glass');
+    box(0,.84,.62,.8,.02,.34,'lens');
+    box(0,.75,-.21,.19,.37,.18,'rim');
+    box(0,.42,-1.16,.28,.26,1.33,'dark');
+    box(0,.48,-1.73,.18,.59,.41,'coat');
+    box(0,.63,-1.45,.97,.1,.24,'snow');
+    for(const s of [-1,1]){
+      box(s*.5,.01,0,.1,.1,1.53,'ink');
+      box(s*.43,.07,0,.12,.27,.88,'gun');
+      box(s*.68,.22,.2,.33,.34,.97,'dark');
+      box(s*.68,.28,.69,.23,.21,.09,'lamp');
+    }
+  }
+  return finish();
+}
 function boots() {
   const { box, finish } = kit();
   for (const side of [-1, 1]) {
@@ -279,6 +319,22 @@ function turret(heavy) {
   return finish();
 }
 
+function commandFlag(){
+  const {box,finish}=kit();
+  // 令旗随车移动，旗面迎向镜头；金边和白色折线在小屏上也可辨认。
+  box(0,.53,0,.12,.31,.12,'dark');
+  box(0,.84,0,.055,1.46,.055,'rim');
+  box(0,2.3,0,.112,.108,.112,'lamp');
+  for(let i=0;i<8;i++){
+    const x=-.09-i*.12,y=1.49+.06*Math.sin(i*.78);
+    box(x,y,0,.124,.69,.075,i%4===3?'shade':'coat');
+    box(x,y+.69,0,.124,.065,.08,'lamp');
+    box(x,y,0,.124,.065,.08,'sun');
+    if(i>0&&i<7)box(x,y+.43-Math.abs(i-3.5)*.078,.04,.12,.14,.029,'snow');
+  }
+  return finish();
+}
+
 // 一组几何同时服务两军。pose.x 是当前步幅或履带偏移，y 是后坐距离，
 // z 是受击强度，w 是阵营。色块在世界空间取光，不随部队转向一起旋转。
 const vertexShader = /* glsl */ `
@@ -301,7 +357,7 @@ const vertexShader = /* glsl */ `
     } else if (part == 4.0) {
       p.z += pose.x;
     }
-    vec3 n = mat3(instanceMatrix) * normal;
+    vec3 n = normalize(mat3(instanceMatrix) * normal);
     float direct = max(dot(n, normalize(vec3(-6.0, 11.0, 4.0))), 0.0);
     vec3 lighting = vec3(0.43, 0.48, 0.59) + vec3(0.68, 0.59, 0.39) * direct + 0.078 * n.y;
     tint = mix(mix(color,redPaint,pose.w) * lighting, vec3(1.0, 0.90, 0.69), pose.z * 0.92);
@@ -316,7 +372,7 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-// 每类两次绘制：腿 / 上身，或车体 / 炮塔。三类、两军总计最多六次。
+// 每类两次绘制：腿 / 上身，或车体 / 炮塔；仅指挥车出场时增加令旗批次。
 function makeBatch(scene, geometry, material, name, capacity) {
   const pose = new InstancedBufferAttribute(new Float32Array(4*capacity), 4);
   pose.setUsage(DynamicDrawUsage);
@@ -332,12 +388,12 @@ function makeBatch(scene, geometry, material, name, capacity) {
 }
 
 // 纯 Y 轴旋转的矩阵直接写入复用缓冲区，不为每个实体创建 Matrix/Vector。
-function stamp(mesh, x, y, z, angle, motion, recoil, flash, team) {
+function stamp(mesh, x, y, z, angle, motion, recoil, flash, team, scale=1) {
   const idx = mesh.count++, i = idx*16, j = idx*4;
   const mat = mesh.instanceMatrix.array, pose = mesh.geometry.attributes.pose.array;
-  const s = Math.sin(angle), c = Math.cos(angle);
+  const s = Math.sin(angle)*scale, c = Math.cos(angle)*scale;
   mat[i] = c; mat[i+1] = 0; mat[i+2] = -s; mat[i+3] = 0;
-  mat[i+4] = 0; mat[i+5] = 1; mat[i+6] = 0; mat[i+7] = 0;
+  mat[i+4] = 0; mat[i+5] = scale; mat[i+6] = 0; mat[i+7] = 0;
   mat[i+8] = s; mat[i+9] = 0; mat[i+10] = c; mat[i+11] = 0;
   mat[i+12] = x; mat[i+13] = y; mat[i+14] = z; mat[i+15] = 1;
   pose[j] = motion; pose[j+1] = recoil; pose[j+2] = flash; pose[j+3] = team;
@@ -352,7 +408,8 @@ export class Troops {
     for (const [name, geometry] of [
       ['rifle/boots', boots()], ['rifle/crew', trooper()],
       ['scout/tracks', chassis(false)], ['scout/turret', turret(false)],
-      ['guardian/tracks', chassis(true)], ['guardian/turret', turret(true)]
+      ['guardian/tracks', chassis(true)], ['guardian/turret', turret(true)],
+      ['commander/flag',commandFlag()],['rocket/rack',launcher()],['heli/hull',helicopter(false)],['heli/rotor',helicopter(true)]
     ]) this.meshes.push(makeBatch(scene, geometry, this.material, name, this.capacity));
   }
 
@@ -376,7 +433,13 @@ export class Troops {
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
       if (!u || u.state === 'dead') continue;
-      const group = u.type === 'rifle' ? 0 : u.type === 'scout' ? 2 : u.type === 'guardian' ? 4 : -1;
+      const group = u.type === 'rifle' ? 0 : u.type === 'scout'||u.type==='rocket' ? 2 : u.type === 'guardian' ? 4 : -1;
+      if(u.type==='heli'){
+        const h=2.06+.1*Math.sin(time*4)+Math.max(0,1-(time-u.joined))*2;
+        stamp(meshes[8],u.x,h,u.z,u.aim,0,0,u.hitFlash,0);
+        stamp(meshes[9],u.x,h,u.z,time*22,0,0,u.hitFlash,0);
+        continue;
+      }
       if (group < 0) continue;
       if (u.team !== 'blue' && u.team !== 'red') continue;
       const team = u.team === 'red' ? 1 : 0;
@@ -393,8 +456,13 @@ export class Troops {
         motion = moving ? (turn - Math.floor(turn) - .5)*meshes[group].geometry.userData.pitch : 0;
         y = GROUND + (moving ? .013*(1+Math.sin(turn*2.6)) : 0);
       }
-      stamp(meshes[group], u.x, group ? y : GROUND, u.z, yaw, motion, 0, flash, team);
-      stamp(meshes[group+1], u.x, y, u.z, aim, motion, recoil, flash, team);
+      const scale=u.commander?1.3:1;
+      stamp(meshes[group], u.x, group ? y : GROUND, u.z, yaw, motion, 0, flash, team,scale);
+      stamp(meshes[u.type==='rocket'?7:group+1], u.x, y, u.z, aim, motion, recoil, flash, team,scale);
+      if(u.commander){
+        const s=Math.sin(yaw),c=Math.cos(yaw);
+        stamp(meshes[6],u.x+.65*c-.76*s,y,u.z-.65*s-.76*c,.12,0,0,flash,team,scale);
+      }
     }
     for (let i = 0; i < meshes.length; i++) {
       const mesh = meshes[i];

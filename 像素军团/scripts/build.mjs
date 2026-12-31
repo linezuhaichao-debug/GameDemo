@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 // 输出普通的 IIFE，而非模块脚本，避免 file:// 跨源和动态分块请求。
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const target = join(root, 'dist');
-const source = await readFile(join(root, 'index.html'), 'utf8');
+const entries={front:'像素军团-第4关起试玩.html',campaign:'像素军团-九关战役.html',tf02:'像素军团-02雪线总攻.html',tf03:'像素军团-03指挥车亲征.html',tf01:'像素军团-01一人成军.html',opening:'像素军团-开场三关联玩.html'};
+const mode=Object.keys(entries).find(k=>process.argv.includes('--'+k));
+const templateSource = await readFile(join(root, 'index.html'), 'utf8');
+const source = mode ? templateSource.replace('<main id="app">',`<main id="app" data-trial="${mode}">`) : templateSource;
 const license = await readFile(join(root, 'node_modules', 'three', 'LICENSE'), 'utf8');
 const { outputFiles, metafile } = await build({
   absWorkingDir: root,
@@ -58,8 +61,9 @@ const html = template
 
 // 校验和编译都通过后才替换成品，避免开发中途出错覆盖上一次成功构建。
 await mkdir(target, { recursive: true });
-const file = join(target, 'index.html');
-const temp = join(target, `index.${process.pid}.${Date.now()}.tmp`);
+const outputName = entries[mode]??'index.html';
+const file = join(mode ? root : target, outputName);
+const temp = join(dirname(file), `index.${process.pid}.${Date.now()}.tmp`);
 await writeFile(temp, html, { encoding: 'utf8', flag: 'wx' });
 try {
   await rename(temp, file);
@@ -67,4 +71,4 @@ try {
   await rm(temp, { force: true });
   throw error;
 }
-console.log(`已生成离线单文件 dist/index.html（${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB）`);
+console.log(`已生成离线单文件 ${mode ? outputName : 'dist/index.html'}（${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB）`);

@@ -1,6 +1,6 @@
 {
   "name": "pixel-legion-p0", "description": "像素军团 · 失联群岛", "version": "0.1.0", "private": true, "type": "module",
-  "scripts": {"dev":"vite --host 127.0.0.1","build":"node scripts/build.mjs","test":"node --test scripts/*.test.mjs","start":"node serve.mjs"},
+  "scripts": {"dev":"vite --host 127.0.0.1","build":"node scripts/build.mjs","build:tf01":"node scripts/build.mjs --tf01","build:tf02":"node scripts/build.mjs --tf02","build:front":"node scripts/build.mjs --front","build:campaign":"node scripts/build.mjs --campaign","build:tf03":"node scripts/build.mjs --tf03","build:opening":"node scripts/build.mjs --opening","test":"node --test scripts/*.test.mjs","start":"node serve.mjs"},
   "dependencies": {"three":"0.188.0"},
   "devDependencies": {"esbuild":"0.27.7","vite":"8.4.6","playwright-core":"1.58.2"}
 }

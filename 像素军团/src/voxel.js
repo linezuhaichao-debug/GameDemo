@@ -28,8 +28,8 @@ export class Batch {
 
 export function grove(box,tree,r){
   const {x,z,h=1,t='oak'}=tree,scale=h*.167;const b=(i,j,k,w,hh,d,col)=>box(x+i*scale,j*scale,z+k*scale,w*scale,hh*scale,d*scale,col);
-  const sakura=t==='pink',pine=t==='fir';
-  const palette=sakura?['#963958','#cb547b','#ee7595','#ff98b1','#ffb7c2','#ffded0']:pine?['#0c3937','#14573c','#186644','#368546','#549d4b','#8bb758']:['#103831','#17543d','#217441','#409648','#69ac4b','#a0c961'];
+  const sakura=t==='pink',pine=t==='fir'||t==='snow';
+  const palette=t==='amber'?['#763527','#a74923','#ce6721','#ed8926','#ffb73c','#ffd85e']:t==='snow'?['#254359','#36617c','#59869a','#97c0d1','#cce4ee','#f2ffff']:sakura?['#963958','#cb547b','#ee7595','#ff98b1','#ffb7c2','#ffded0']:pine?['#0c3937','#14573c','#186644','#368546','#549d4b','#8bb758']:['#103831','#17543d','#217441','#409648','#69ac4b','#a0c961'];
   b(0,0,0,1.64,6.3,1.65,'#694433');b(.6,1,0,.63,4,1.45,'#482e2d');
   if(pine){for(let tier=0;tier<4;tier++){const y=3+tier*2.6,s=8-tier*1.45;b(0,y,0,s,1.9,s*.64,palette[tier+1]);b(0,y+.04,0,s*.62,2,s,palette[tier+1]);b(-.24,y+1,0,s*.71,1.84,s*.72,palette[tier+2]);for(const side of [-1,1])b(side*.29*s,y-.54,side*.23*s,.31*s,1.42,.31*s,palette[tier])}b(0,13,0,1.58,1.9,1.56,palette[5]);return;}
   b(0,3.7,0,6.95,4.6,7.12,palette[0]);

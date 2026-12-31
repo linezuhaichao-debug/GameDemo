@@ -1,7 +1,15 @@
 import * as T from 'three';
 import { GUIDANCE, NODES, RULES } from './rules.js';
 import { LEVELS } from './config.js';
-import { createGame, startGame, updateGame, issueOrder, callReinforcements, retreat, battleResult } from './simulation.js';
+import { createGame, startGame, updateGame, issueOrder, callReinforcements, retreat, battleResult, orderCard } from './simulation.js';
+import { SNOW, snowLevel } from './snowline.js';
+import { SnowHud } from './snowHud.js';
+import { FACTORY, factoryLevel, buildSite } from './factory.js';
+import {FRONT,frontLevel} from './frontMaps.js';
+import {FrontHud} from './frontHud.js';
+import { MUSTER,musterLevel,GATES } from './muster.js';
+import { MusterHud } from './musterHud.js';
+import { FactoryHud } from './factoryHud.js';
 import { Troops } from './troops.js';
 import { VoxelWorld } from './world.js';
 import { Sparks } from './sparks.js';
@@ -20,17 +28,29 @@ export class Tactical {
     this.troops=new Troops(this.scene);this.sparks=new Sparks(this.scene);
   }
   enter(request) {
-    const level=LEVELS[NODES[request.nodeId].level];
+    this.factory?.dispose();
+    this.muster?.dispose();
+    this.front?.dispose();
+    const level=FRONT[request.nodeId]?frontLevel(request.nodeId):request.nodeId===MUSTER.id?musterLevel():request.nodeId===SNOW.id?snowLevel():request.nodeId===FACTORY.id?factoryLevel():LEVELS[NODES[request.nodeId].level];
     if(level!==this.game?.level||this.game?.gameOver){this.world?.dispose();this.world=new VoxelWorld(this.scene,level);}
     const g=this.game=startGame(createGame(level,request));
     this.sparks.reset();this.view.reset(g,false);this.focusId=null;
     this.elapsed=0;this.nextUI=0;this.ending=0;this.done=false;this.lastInput=-10;this.lastTargets='';
     $('targets').replaceChildren();$('learning').hidden=true;$('battle-hud').hidden=false;
-    set('mission-tag',NODES[level.nodeId].mission);set('mission-name',level.title);
+    this.snow=g.snow?new SnowHud():null;
+    $('snow-hud').hidden=!this.snow;
+    $('home-view').hidden=false;
+    this.factory=g.factory?new FactoryHud():null;
+    this.muster=g.muster?new MusterHud():null;
+    this.front=g.front?new FrontHud(g):null;
+    set('mission-tag',(level.missionDef??NODES[level.nodeId]).mission);set('mission-name',level.title);
     this.bus.record('battle_enter',{missionId:level.nodeId,battleId:request.battleId,seed:request.seed,unitIds:request.unitIds});
     this.bus.save();this.hud();
   }
   leave(){
+    this.front?.dispose();this.front=null;
+    this.muster?.dispose();this.muster=null;
+    this.factory?.dispose();this.factory=null;
     this.world?.dispose();this.world=null;this.game=null;this.sparks.reset();this.bus.radio.engine(false);
     $('battle-hud').hidden=$('learning').hidden=true;
     this.view.ctx.clearRect(0,0,this.view.w,this.view.h);
@@ -39,6 +59,19 @@ export class Tactical {
   command(hit){
     const g=this.game;
     if(!g||g.paused||g.gameOver)return;
+    if(hit.build){
+      const r=buildSite(g,hit.build);
+      if(!r.ok){this.bus.notify(r.reason);this.bus.radio.play('denied');return;}
+      this.bus.record('site_build_started',{id:hit.build,elapsed:g.elapsed});
+      this.bus.radio.play('select');this.hud();return;
+    }
+    if(hit.card){
+      if(orderCard(g,hit.card)){
+        this.bus.radio.play('move');
+        this.lastInput=this.elapsed;this.hud();
+      }
+      return;
+    }
     const result=issueOrder(g,hit.x,hit.z,hit.target??false);
     if(!result.ok){this.bus.notify(result.reason==='blocked'?'路径不可达，请点道路或草地':result.reason);this.bus.radio.play('denied');return;}
     this.lastInput=this.elapsed;this.focusId=hit.cp?.id||hit.target?.id||hit.target||null;
@@ -49,8 +82,23 @@ export class Tactical {
   }
   objective(id){
     const g=this.game,cp=g.captures.find(c=>c.id===id);
+    if(g.muster&&id!=='core'){
+      const gate=GATES[g.muster.history.length]?.find(q=>q.id===id);
+      if(gate)this.command({...gate,target:id});
+      return;
+    }
     if(id==='core')return this.command({...g.level.base,target:'enemy-base'});
-    if(cp&&!cp.captured)this.command({...cp,target:false,cp});
+    if(g.factory){
+      if(id.startsWith('build:'))return this.command({build:id.slice(6)});
+      const target=g.factory.barriers.find(b=>b.id===id)??g.factory.sites.find(s=>s.id===id);
+      if(target)this.command({x:target.x,z:target.z,target:id});
+      return;
+    }
+    if(g.front&&!cp){
+      const q=g.level.gates.find(a=>a.id===id)??g.units.find(a=>a.id===id&&a.hp);
+      if(q)this.command({...q,target:q.id});return;
+    }
+    if(cp&&(!cp.captured||g.level.waves))this.command({...cp,target:false,cp});
   }
   reinforcements(){
     const r=callReinforcements(this.game);
@@ -64,14 +112,44 @@ export class Tactical {
       this.sparks.emit(ev);
       const pan=ev.unit?T.MathUtils.clamp((ev.unit.x-this.view.x)/8,-.85,.85):0;
       if(ev.kind==='shot'){
-        radio.play(ev.unit.type,pan);
+        radio.play(ev.unit.type==='rocket'?'guardian':ev.unit.type==='heli'?'scout':ev.unit.type,pan);
+        if(ev.blast&&!this.bus.reduce())this.view.effects.push({unit:ev.blast,blast:true,t:this.elapsed});
         if(!this.bus.reduce()&&ev.unit.type==='guardian')this.view.impact=.054;
       }else if(ev.kind==='death'){
         radio.play(ev.unit.type==='rifle'?'hit':'boom',pan);
         if(!this.bus.reduce()&&ev.unit.type!=='rifle')this.view.impact=.09;
       }else if(ev.kind==='capture'){
         radio.play('capture');record('capture_completed',{battleId:g.battleId,id:ev.point.id});flag('FIRST_CAPTURE');
-        if(!g.gameOver)notify(`${ev.point.name}已收复　补给 +${ev.point.value}`);
+        if(!g.gameOver)notify(ev.point.name+'已收复'+(ev.point.value?'　补给 +'+ev.point.value:''));
+      }else if(ev.kind==='held'){
+        notify('第 '+ev.wave+' 波已击退'+(ev.value?' · 补给 +40':''));radio.play('capture');
+      }else if(ev.kind==='wave'||ev.kind==='radio'){
+        radio.play('move');if(ev.status==='stopped')notify('联络车已摧毁 · 敌援截断');
+        if(ev.status==='arrived')notify('敌军援兵已抵达');
+      }else if(ev.kind==='frontGate'){
+        if(ev.gate.type==='power')radio.play('capture');
+        if(!this.bus.reduce())this.view.effects.push({unit:ev.gate,t:this.elapsed,card:ev.gate.name});
+      }else if(ev.kind==='breach'){
+        radio.play('boom');if(!this.bus.reduce())this.view.impact=.125;
+      }else if(ev.kind==='built'||ev.kind==='liberated'){
+        radio.play('capture');record('site_'+ev.kind,{id:ev.site.id,elapsed:g.elapsed});
+      }else if(ev.kind==='counterattack'){
+        radio.play('boom');record('fortress_wave',{wave:ev.wave,elapsed:g.elapsed});
+      }else if(ev.kind==='cross'){
+        radio.play('reinforce');record('gate_crossed',{gate:ev.gate.id,before:ev.before,after:ev.after});
+        if(!this.bus.reduce()){
+          for(const u of ev.units)this.sparks.signal(u,false);
+          this.view.effects.push({unit:ev.gate,card:ev.gate.name+'  ·  '+ev.after+' 人',t:this.elapsed});
+        }
+      }else if(ev.kind==='trained'){
+        if(!this.bus.reduce())this.sparks.signal(ev.unit,false);
+        radio.play('reinforce');
+      }else if(ev.kind==='box'&&g.factory.permit&&g.factory.boxes===FACTORY.permitBoxes){
+        radio.play('capture');
+      }else if(ev.kind==='reinforcement'&&ev.card){
+        radio.play('reinforce');if(g.snow)flag('SNOW_CONTACT');
+        record(g.snow?'snow_pickup':'patrol_pickup',{type:ev.card.type,count:ev.units.length,elapsed:g.elapsed});
+        if(!this.bus.reduce())this.view.effects.push({unit:ev.card,card:(ev.card.type==='scout'?'坦克 +':'步兵 +')+ev.units.length,t:this.elapsed});
       }else if(ev.kind==='reinforcement'){
         radio.play('reinforce');record('reinforcement_used',{battleId:g.battleId,count:ev.units.length});flag('FIRST_REINFORCE');
         notify('增援抵达　临时部队 +2');
@@ -83,7 +161,14 @@ export class Tactical {
   }
   hud(){
     const g=this.game;if(!g||g.gameOver)return;
-    const left=Math.max(0,Math.ceil(NODES[g.nodeId].limit-g.elapsed));
+    const left=Math.max(0,Math.ceil(g.limit-g.elapsed));
+    if(this.snow||this.factory||this.muster){
+      (this.snow??this.factory??this.muster).update(g,this.view,this.bus.flags(),timer(left),left);
+      $('home-view').classList.toggle('free',!!this.view.free);
+      this.bus.radio.engine(!g.paused&&g.units.some(u=>u.team==='blue'&&u.moving));
+      this.nextUI=this.elapsed+.09;
+      return;
+    }
     set('clock',timer(left));$('clock').classList.toggle('warn',left<16);
     const blue=g.units.filter(u=>u.team==='blue'&&u.hp>0),temporary=blue.filter(u=>u.temporary).length;
     set('survivors',blue.length);set('temps',temporary?`含临时 ${temporary}`:'');set('supply',g.supply);
@@ -95,6 +180,9 @@ export class Tactical {
     $('home-view').classList.toggle('free',!!this.view.free);
     const flags=this.bus.flags(),moving=blue.some(u=>u.moving), combat=blue.some(u=>u.state==='engage');
     this.bus.radio.engine(moving&&!g.paused);
+    if(this.front){
+      this.front.update(g,this.view,this.focusId);this.nextUI=this.elapsed+.09;return;
+    }
     const first=g.level.id===0,got=g.captures.filter(p=>p.captured).length;
     const opening=first&&!flags.FIRST_TARGET&&g.kills===0&&!g.command.tick;
     set('objective-copy',first?(got?'夺回物资站信标':'占领林间补给点'):g.level.id===1?'渡河，占领桥镇主控点':got<2?`收复港区据点　${got} / 2`:'摧毁港口核心');
@@ -141,13 +229,29 @@ export class Tactical {
     const g=this.game;
     if(g.paused)dt=0;
     this.elapsed+=dt;
-    if(!g.gameOver){updateGame(g,dt);this.events();if(!g.gameOver&&this.elapsed>=this.nextUI)this.hud();}
+    if(!g.gameOver){
+      updateGame(g,dt);this.events();
+      const siege=g.snow&&(g.snow.gate.hitFlash||g.baseFlash);
+      if(!g.gameOver&&(siege||this.elapsed>=this.nextUI))this.hud();
+    }
     if(g.gameOver){this.finish();this.ending+=dt;}
     const reduced=this.bus.reduce();
     this.view.focus(g,false,this.elapsed,dt,false,reduced?0:this.ending);
-    this.world.draw(this.elapsed,g,this.ending);this.view.units(g,false);
-    this.troops.draw(g.units,this.elapsed);this.sparks.draw(dt,g.units);
-    renderer.render(this.scene,this.view.camera);this.view.drawMarks(g,this.elapsed,false);
+    this.view.reduced=reduced;
+    const units=this.snow?this.snow.troops(g):g.units;
+    this.world.draw(this.elapsed,g,this.ending,reduced);this.view.units(g,false,units);
+    this.troops.draw(units,this.elapsed);
+    const slowFinish=(this.snow||this.factory||this.muster)&&g.baseDestroyed&&!reduced&&this.ending<.55;
+    this.sparks.draw(slowFinish?dt*.58:dt,units);
+    renderer.render(this.scene,this.view.camera);this.view.drawMarks(g,this.elapsed,false,units);
+    this.front?.draw(g,this.view);
+    this.muster?.draw(g,this.view,this.ending);
+    this.factory?.draw(g,this.view,this.bus.flags(),this.ending);
+    if(this.snow){
+      this.snow.clearPickupArea(g,this.view);
+      this.snow.drawGuide(g,this.view,this.bus.flags());
+    }
+    if(this.snow&&g.baseDestroyed)this.snow.celebrate(this.view,g,this.ending);
     if(g.gameOver&&this.ending>=(reduced?.28:g.outcome==='victory'?2.2:.78))this.bus.report();
   }
 }
